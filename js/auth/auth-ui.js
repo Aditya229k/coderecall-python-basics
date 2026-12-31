@@ -9,6 +9,7 @@ import {
   signInWithPassword,
   signOut,
   signUpWithPassword,
+  updatePassword,
   getUser,
 } from "./auth-service.js";
 import { loadProfile } from "../db/profile-store.js";
@@ -247,4 +248,52 @@ export function authGateHtml() {
         <a class="btn btn-ghost btn-small" href="#/login">Log in</a>
       </div>
     </div>`;
+}
+
+export function renderResetPasswordPage() {
+  const app = document.getElementById("app");
+  if (!isLoggedIn()) {
+    app.innerHTML = `
+    <section class="auth-wrap"><div class="auth-card">
+      <p class="auth-kicker">Reset password</p>
+      <h1>Link expired or not opened</h1>
+      <p class="muted">Open the reset link from your email again, or go to
+        Log in and tap Forgot password to get a new link.</p>
+      <p class="auth-switch"><a href="#/login">Go to Log in</a></p>
+    </div></section>`;
+    return;
+  }
+  app.innerHTML = `
+    <section class="auth-wrap"><div class="auth-card">
+      <p class="auth-kicker">Reset password</p>
+      <h1>Set a new password</h1>
+      <form id="reset-form" class="auth-form">
+        ${passwordField("password", "New password", "new-password", "At least 6 characters")}
+        ${passwordField("confirm-password", "Confirm password", "new-password", "Type the same password")}
+        <button class="btn" type="submit">Save new password</button>
+      </form>
+      <p id="auth-status" class="auth-status" role="status" aria-live="polite"></p>
+    </div></section>`;
+  bindEyeToggles();
+  const status = document.getElementById("auth-status");
+  document.getElementById("reset-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const password = document.getElementById("password").value;
+    const confirm = document.getElementById("confirm-password").value;
+    const setStatus = (m, k) => { status.textContent = m; status.className = "auth-status" + (k ? " " + k : ""); };
+    if (password.length < 6) { setStatus("Password must be at least 6 characters.", "error"); return; }
+    if (password !== confirm) { setStatus("Both passwords do not match. Type the same password again.", "error"); return; }
+    const submitBtn = event.target.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+    try {
+      await updatePassword(password);
+      setStatus("Password updated. You are logged in.", "ok");
+      location.hash = "#/account";
+    } catch (err) {
+      setStatus(err.message, "error");
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+  window.scrollTo(0, 0);
 }

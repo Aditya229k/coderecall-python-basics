@@ -1099,6 +1099,11 @@
             "title": "Simple if-else",
             "code": "age = 20\nif age >= 18:\n    print(\"Adult\")\nelse:\n    print(\"Minor\")",
             "output": "Adult"
+          },
+          {
+            "title": "elif chain",
+            "code": "marks = 72\nif marks >= 90:\n    print(\"A\")\nelif marks >= 60:\n    print(\"B\")\nelse:\n    print(\"C\")",
+            "output": "B"
           }
         ],
         "mistakes": [

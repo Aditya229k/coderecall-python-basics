@@ -40,8 +40,9 @@ def _coderecall_run(user_code, user_stdin):
         index[0] += 1
         return value
     out = io.StringIO()
-    old_stdout = sys.stdout
+    old_stdout, old_stderr = sys.stdout, sys.stderr
     sys.stdout = out
+    sys.stderr = out
     error = ""
     try:
         exec(compile(user_code, "<your code>", "exec"),
@@ -56,7 +57,11 @@ def _coderecall_run(user_code, user_stdin):
             error = f"{type(exc).__name__}: {exc} (line {line})"
     finally:
         sys.stdout = old_stdout
-    return json.dumps({"stdout": out.getvalue(), "error": error})
+        sys.stderr = old_stderr
+    text = out.getvalue()
+    if len(text) > 20000:
+        text = text[:20000] + "\n... output truncated (too large)"
+    return json.dumps({"stdout": text, "error": error})
 `;
 
 self.onmessage = async (event) => {

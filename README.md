@@ -77,11 +77,13 @@ Learners sign up with email + password, then log in later with the same email an
 
 ### Testing
 
-Full test plan (138 cases: UX, auth, compiler, performance, load/load-balancer),
-measured results and the user-friendliness audit are in
-[docs/test-cases.md](docs/test-cases.md).
+Full test plan (138 cases: UX, auth, compiler, performance, load/load-balancer)
+and the user-friendliness audit are in [docs/test-cases.md](docs/test-cases.md).
+Executed results for every case (pass/fail/blocked/manual with evidence) are in
+[docs/test-results.md](docs/test-results.md).
 
 ```bash
+python scripts/run_all_tests.py --write-results  # everything automatable + report
 python scripts/verify_questions.py   # all 150 solutions vs test cases
 python -m http.server 8000           # terminal 1
 python scripts/load_test.py          # terminal 2: 50/100/200 concurrent users

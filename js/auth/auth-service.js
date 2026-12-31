@@ -127,6 +127,12 @@ export async function sendPasswordReset(email) {
   if (error) throw new Error(friendlyError(error));
 }
 
+export async function updatePassword(newPassword) {
+  const supabase = await requireSupabase();
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw new Error(friendlyError(error));
+}
+
 export async function signOut() {
   const supabase = await getSupabase();
   if (supabase) await supabase.auth.signOut();

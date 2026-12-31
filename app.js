@@ -17,12 +17,14 @@ import {
   authGateHtml,
   renderAccountPage,
   renderAuthPage,
+  renderResetPasswordPage,
   updateAuthHeader,
 } from "./js/auth/auth-ui.js";
 import {
   emptyProgress,
   hasAnyProgress,
   loadUserProgress,
+  mergeProgress,
   recordSubmission,
   saveUserProgress,
   saveUserProgressNow,
@@ -73,12 +75,9 @@ async function hydrateProgressForSession() {
   const remote = await loadUserProgress(user.id);
   const localUser = readStoredProgress(`${STORAGE_KEY}:${user.id}`);
   const guest = readStoredProgress(STORAGE_KEY);
-  if (remote && hasAnyProgress(remote)) progress = remote;
-  else if (hasAnyProgress(localUser)) progress = localUser;
-  else if (hasAnyProgress(guest)) progress = guest;
-  else progress = emptyProgress();
+  progress = mergeProgress(remote, localUser, guest);
   localStorage.setItem(`${STORAGE_KEY}:${user.id}`, JSON.stringify(progress));
-  if (!remote || !hasAnyProgress(remote)) {
+  if (hasAnyProgress(progress)) {
     await saveUserProgressNow(user.id, progress);
   }
 }
@@ -688,6 +687,7 @@ function route() {
   if (parts[0] === "signup") renderAuthPage("signup");
   else if (parts[0] === "login") renderAuthPage("login");
   else if (parts[0] === "account") renderAccountPage();
+  else if (parts[0] === "reset-password") renderResetPasswordPage();
   else if (parts[0] === "topic" && parts[1]) renderTopic(parts[1]);
   else if (parts[0] === "question" && parts[1]) renderQuestion(parts[1]);
   else renderHome();
@@ -697,6 +697,7 @@ function route() {
 window.addEventListener("hashchange", route);
 
 async function boot() {
+  const isRecoveryLink = location.hash.includes("type=recovery");
   const res = await fetch("data/curriculum.json");
   if (!res.ok) throw new Error("Could not load data/curriculum.json");
   curriculum = await res.json();
@@ -709,6 +710,11 @@ async function boot() {
     console.warn("Auth could not start:", err);
   }
   await hydrateProgressForSession();
+  if (isRecoveryLink && isLoggedIn()) location.hash = "#/reset-password";
+  window.addEventListener("online", () => {
+    const user = getUser();
+    if (user) saveUserProgressNow(user.id, progress);
+  });
   onAuthChange(async () => {
     await hydrateProgressForSession();
     if (isLoggedIn() && (location.hash === "#/signup" || location.hash === "#/login")) {

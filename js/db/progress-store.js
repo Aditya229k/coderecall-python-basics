@@ -15,6 +15,32 @@ export function hasAnyProgress(progress) {
   );
 }
 
+// Merge progress from several sources (remote account, this browser's
+// per-user copy, guest copy). Solved/hints/attempts keep the best value,
+// drafts prefer the first source that has one (remote first), so guest
+// work is not lost when signing up and remote wins conflicts.
+export function mergeProgress(...sources) {
+  const merged = emptyProgress();
+  for (const src of sources) {
+    if (!src) continue;
+    for (const [id, v] of Object.entries(src.solved || {})) {
+      if (v) merged.solved[id] = true;
+    }
+    for (const key of ["attempts", "hintsUsed"]) {
+      for (const [id, v] of Object.entries(src[key] || {})) {
+        merged[key][id] = Math.max(merged[key][id] || 0, Number(v) || 0);
+      }
+    }
+  }
+  for (const src of [...sources].reverse()) {
+    if (!src) continue;
+    for (const [id, v] of Object.entries(src.drafts || {})) {
+      if (typeof v === "string") merged.drafts[id] = v;
+    }
+  }
+  return merged;
+}
+
 function fromRow(row) {
   if (!row) return emptyProgress();
   return {
