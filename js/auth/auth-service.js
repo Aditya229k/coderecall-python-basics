@@ -1,4 +1,4 @@
-/* Supabase Auth: simple login with Google or Gmail OTP only.
+/* Supabase Auth: simple email + password login only.
    Sessions persist in the browser so a returning learner stays signed in. */
 
 import { getSupabase } from "../lib/supabase-client.js";
@@ -47,14 +47,20 @@ function friendlyError(error) {
   if (/not configured|Invalid API/i.test(message)) {
     return "Login is not connected yet. Add your Supabase URL and anon key in js/config.js.";
   }
-  if (/Email.*not confirmed|otp/i.test(message) && /expired|invalid/i.test(message)) {
-    return "That code is invalid or expired. Request a new one.";
+  if (/Invalid login credentials/i.test(message)) {
+    return "Wrong email or password. Check both and try again, or create an account first.";
+  }
+  if (/User already registered|already been registered/i.test(message)) {
+    return "This email already has an account. Please log in instead.";
+  }
+  if (/Password should be at least/i.test(message)) {
+    return "Password is too short. Use at least 6 characters.";
+  }
+  if (/Email not confirmed/i.test(message)) {
+    return "Please confirm your email first, then log in.";
   }
   if (/rate limit|once every/i.test(message)) {
-    return "Please wait a minute before requesting another code.";
-  }
-  if (/Signups not allowed|User not found|shouldCreateUser/i.test(message)) {
-    return "No account found for that Gmail. Please sign up first.";
+    return "Too many tries. Please wait a minute and try again.";
   }
   return message;
 }
@@ -85,44 +91,40 @@ export async function initAuth() {
   return currentUser;
 }
 
-export async function signInWithGoogle() {
+async function requireSupabase() {
   const supabase = await getSupabase();
   if (!supabase) throw new Error("Login is not connected yet. Add your Supabase keys in js/config.js.");
-  const { error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: siteUrl(),
-      queryParams: { prompt: "select_account" },
-    },
-  });
-  if (error) throw new Error(friendlyError(error));
+  return supabase;
 }
 
-export async function sendEmailOtp(email, { createUser }) {
-  const supabase = await getSupabase();
-  if (!supabase) throw new Error("Login is not connected yet. Add your Supabase keys in js/config.js.");
-  const { error } = await supabase.auth.signInWithOtp({
+export async function signUpWithPassword(email, password, fullName) {
+  const supabase = await requireSupabase();
+  const { data, error } = await supabase.auth.signUp({
     email,
-    options: {
-      // Code-only login: the Supabase email templates must contain
-      // {{ .Token }} and no {{ .ConfirmationURL }} link.
-      shouldCreateUser: createUser,
-    },
+    password,
+    options: { data: fullName ? { full_name: fullName } : {} },
   });
   if (error) throw new Error(friendlyError(error));
+  // With "Confirm email" off in Supabase, signUp returns a session and the
+  // learner is signed in immediately. If it is on, data.session is null.
+  if (data.session) await setSession(data.session);
+  return { user: data.user, needsEmailConfirmation: !data.session };
 }
 
-export async function verifyEmailOtp(email, token) {
-  const supabase = await getSupabase();
-  if (!supabase) throw new Error("Login is not connected yet. Add your Supabase keys in js/config.js.");
-  const { data, error } = await supabase.auth.verifyOtp({
-    email,
-    token,
-    type: "email",
-  });
+export async function signInWithPassword(email, password) {
+  const supabase = await requireSupabase();
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) throw new Error(friendlyError(error));
   await setSession(data.session);
   return data.user;
+}
+
+export async function sendPasswordReset(email) {
+  const supabase = await requireSupabase();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: siteUrl(),
+  });
+  if (error) throw new Error(friendlyError(error));
 }
 
 export async function signOut() {

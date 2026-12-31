@@ -15,7 +15,7 @@ For every topic, a learner gets:
 3. A code editor with **Run** and **Submit** (sign up required)
 4. Visible + hidden **test cases**, progressive hints, solution after the first attempt, and an explanation
 5. **Confidence score** per topic, saved progress, and revision of weak topics
-6. **Sign up / Log in** with Google or Gmail OTP. Without an account, learners can still read docs and questions.
+6. **Sign up / Log in** with email + password. Without an account, learners can still read docs and questions.
 
 ## Run it locally (VS Code / Cursor)
 
@@ -51,7 +51,7 @@ styles.css               All styling (mobile responsive, dark editor)
 app.js                   Roadmap, docs, editor, Run/Submit, progress
 pyodide-worker.js        Runs Python safely in the browser (Web Worker)
 js/config.js             Supabase URL and anon key
-js/auth/                 Sign up, log in, Google and Gmail OTP
+js/auth/                 Sign up, log in, email + password
 js/db/                   Profiles, progress, and submissions in PostgreSQL
 js/lib/supabase-client.js Shared Supabase browser client
 supabase/schema.sql      Tables and Row Level Security
@@ -59,7 +59,7 @@ data/curriculum.json     15 topics; first 5 playable with 50 questions
 scripts/verify_questions.py  Checks every solution against its test cases
 docs/curriculum.md       Full 150-question curriculum
 docs/architecture.md     Production architecture plan
-docs/auth-setup.md       Supabase Auth, Google and Gmail OTP
+docs/auth-setup.md       Supabase Auth, email + password login
 ```
 
 ### Sign up and login
@@ -69,9 +69,9 @@ Reading stays open without an account. **Run** and **Submit** need sign up.
 1. Create a free [Supabase](https://supabase.com) project.
 2. Run `supabase/schema.sql` in the Supabase SQL Editor.
 3. Paste the Project URL and publishable key into `js/config.js`.
-4. Enable Google, Gmail OTP, and Phone OTP as described in [docs/auth-setup.md](docs/auth-setup.md).
+4. Set up email + password login as described in [docs/auth-setup.md](docs/auth-setup.md).
 
-Learners can sign up with Google or Gmail, then log in later with the same method. Progress is stored in PostgreSQL for that account.
+Learners sign up with email + password, then log in later with the same email and password. Progress is stored in PostgreSQL for that account.
 
 ### Verify the questions
 
@@ -90,7 +90,7 @@ MVP is built and being tested:
 - First 5 topics fully playable: Variables/Input/Output, Data Types & Type Conversion, Operators, Conditions, Loops
 - 50 practice questions with test cases, hints and solutions
 - Python runs safely in the browser with Pyodide in a Web Worker (never on the server)
-- Sign up / Log in with Google or Gmail OTP (Supabase Auth)
+- Sign up / Log in with email + password (Supabase Auth)
 - Run and Submit require a signed-in account; reading stays open
 - Progress, attempts, drafts and per-topic confidence are saved
 

@@ -12,7 +12,7 @@ Short doc first, practice immediately after. Every topic is a 5-minute read foll
 - 3 progressive hints; solution unlocks after the first submit attempt; explanation after solving
 - Progress, attempts, drafts and per-topic confidence % are saved
 - Dashboard: overall progress, topic confidence, continue where you left off, weak-topic suggestion, reset
-- Sign up / Log in with Google or Gmail OTP via Supabase Auth
+- Sign up / Log in with email + password via Supabase Auth
 - Without login, learners can read docs and questions; Run and Submit stay locked
 - Signed-in progress and submissions are stored in PostgreSQL
 
@@ -37,7 +37,7 @@ User code is never executed on our server.
 
 ## Data model (planned)
 
-- `auth.users` — Supabase Auth accounts (Google, Gmail)
+- `auth.users` — Supabase Auth accounts (email + password)
 - `profiles` — email, name, avatar
 - `topics` — language, title, order, doc content
 - `questions` — topic, type (predict / debug / code / mini-task), statement, starter code, hints, solution, explanation

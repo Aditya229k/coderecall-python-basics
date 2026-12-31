@@ -2,10 +2,9 @@
 
 CodeRecall uses **PostgreSQL + Supabase Auth** with simple login only:
 
-- **Continue with Google**, or
-- **Gmail + 6-digit OTP code**
+- **Email + password** — that is all.
 
-There is no phone/mobile login and no password. After sign up, the same methods work on the Log in page. The session stays in the browser, so a returning learner stays signed in until they log out.
+There is no phone/mobile login, no OTP and no Google sign-in. After sign up, the same methods work on the Log in page. The session stays in the browser, so a returning learner stays signed in until they log out.
 
 Without an account, anyone can still read the roadmap, topic docs, and questions. **Run** and **Submit** need a signed-in account. Progress, drafts, and submissions are stored in PostgreSQL for that user.
 
@@ -45,57 +44,40 @@ In Supabase: **Authentication → URL Configuration**
 - Site URL: `http://localhost:8000`
 - Redirect URLs: `http://localhost:8000`, `http://localhost:8000/`
 
-Add your real domain later the same way. Redirects are needed for Google sign-in.
+Add your real domain later the same way. Redirects are used for the forgot-password email link.
 
-## 5. Turn on Google sign-in
+## 5. Turn on simple email + password login
 
-1. In Google Cloud, create an OAuth client of type **Web application**.
-2. Authorized JavaScript origins: `http://localhost:8000`
-3. Authorized redirect URI: `https://YOUR_PROJECT.supabase.co/auth/v1/callback`
-4. In Supabase: **Authentication → Providers → Google**
-5. Enable Google and paste the Client ID and Client Secret.
+1. In Supabase: **Authentication → Sign In / Providers → Email**
+2. Keep **Email enabled**.
+3. Turn **Confirm email OFF**, then save.
 
-## 6. Send a Gmail OTP code, not a magic link
+With Confirm email off, `signUp({ email, password })` returns a session
+immediately, so a new learner is signed in right after creating the account —
+no confirmation link, no OTP code, no waiting.
 
-This is the step most people miss. The code in this app already calls
-`signInWithOtp({ email })` and verifies with `verifyOtp({ email, token, type: "email" })`.
-**The email template decides whether Supabase sends a link or a code:**
+Keep **Phone disabled** and **Google disabled**; CodeRecall does not use them,
+so no SMS provider is needed.
 
-- Template contains `{{ .ConfirmationURL }}` → Supabase sends a **magic link**
-- Template contains `{{ .Token }}` → Supabase sends a **6-digit OTP code**
+### Why not Gmail OTP?
 
-So if learners only receive a link, the templates still contain the link variable.
-Fix both templates in **Authentication → Email Templates**:
+Supabase decides link vs code from the email template: a template containing
+`{{ .ConfirmationURL }}` sends a magic link, and `{{ .Token }}` sends a
+6-digit code. On the free plan, email templates cannot be edited without
+custom SMTP (or a Pro upgrade), so the default link template stays in effect
+and only a link is sent. Email + password avoids this completely and is free.
+If OTP login is wanted later, set up custom SMTP first, then put
+`{{ .Token }}` in both the **Magic link or OTP** and **Confirm sign up**
+templates and remove the link variable.
 
-1. **Magic link or OTP** — replace the whole body with:
-
-   ```html
-   <h2>Your CodeRecall code</h2>
-   <p>Enter this 6-digit code to continue:</p>
-   <p style="font-size: 28px; font-weight: bold; letter-spacing: 4px;">{{ .Token }}</p>
-   <p>This code expires soon. If you did not request it, ignore this email.</p>
-   ```
-
-2. **Confirm sign up** — use the exact same body. New or unconfirmed users get
-   this template instead, so fixing only the first one is not enough.
-3. Make sure **neither** template contains `{{ .ConfirmationURL }}` or any login link.
-4. Save both templates.
-
-Now sign up and log in both send only the 6-digit code. A code can be requested
-once every 60 seconds by default and expires after 1 hour.
-
-## 7. Keep phone login off
-
-In **Authentication → Providers → Phone**, keep Phone **disabled**. CodeRecall
-does not use mobile numbers, so no SMS provider (Twilio etc.) is needed.
-
-## 8. Try the flow
+## 6. Try the flow
 
 1. Run `python -m http.server 8000`
 2. Open `http://localhost:8000/#/signup`
-3. Sign up with Google, or enter Gmail and the 6-digit code from the email
+3. Sign up with name, email and password — you are logged in immediately
 4. Open a question, press **Run** or **Submit**
-5. Log out, then log in again with the same method
+5. Log out, then log in again with the same email and password
+6. Forgot password sends a reset link to the email
 
 ## Code layout
 
@@ -103,7 +85,7 @@ does not use mobile numbers, so no SMS provider (Twilio etc.) is needed.
 js/config.js                 Supabase URL and anon key
 js/config.example.js         Template for config.js
 js/lib/supabase-client.js    Shared browser client
-js/auth/auth-service.js      Google, Gmail OTP, session
+js/auth/auth-service.js      Email + password sign up, log in, reset, session
 js/auth/auth-ui.js           Sign up, log in, account screens
 js/db/profile-store.js       profiles table
 js/db/progress-store.js      user_progress and submissions tables
