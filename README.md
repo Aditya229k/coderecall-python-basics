@@ -55,7 +55,7 @@ js/auth/                 Sign up, log in, email + password
 js/db/                   Profiles, progress, and submissions in PostgreSQL
 js/lib/supabase-client.js Shared Supabase browser client
 supabase/schema.sql      Tables and Row Level Security
-data/curriculum.json     15 topics; first 5 playable with 50 questions
+data/curriculum.json     15 topics, all playable, 150 questions
 scripts/verify_questions.py  Checks every solution against its test cases
 docs/curriculum.md       Full 150-question curriculum
 docs/architecture.md     Production architecture plan
@@ -80,21 +80,21 @@ python scripts/verify_questions.py
 ```
 
 This runs every solution against its test cases and checks predict-output
-answers. Expected output ends with `ALL PASS: 50/50 questions verified`.
+answers. Expected output ends with `ALL PASS: 150/150 questions verified`.
 
 ## Current status
 
 MVP is built and being tested:
 
 - Full 15-topic Python Basics roadmap
-- First 5 topics fully playable: Variables/Input/Output, Data Types & Type Conversion, Operators, Conditions, Loops
-- 50 practice questions with test cases, hints and solutions
+- All 15 topics fully playable: Variables to OOP Basics
+- 150 practice questions with test cases, hints and solutions
 - Python runs safely in the browser with Pyodide in a Web Worker (never on the server)
 - Sign up / Log in with email + password (Supabase Auth)
 - Run and Submit require a signed-in account; reading stays open
 - Progress, attempts, drafts and per-topic confidence are saved
 
-Topics 6–15 (Strings to OOP Basics) are next. The full approved curriculum is in [docs/curriculum.md](docs/curriculum.md), and the planned production architecture is in [docs/architecture.md](docs/architecture.md).
+The full approved curriculum is in [docs/curriculum.md](docs/curriculum.md), and the planned production architecture is in [docs/architecture.md](docs/architecture.md).
 
 ## Planned production stack
 
@@ -108,7 +108,7 @@ Topics 6–15 (Strings to OOP Basics) are next. The full approved curriculum is 
 
 - [x] Python Basics curriculum: 15 topics, 150 questions
 - [x] MVP: first 5 topics, 50 questions, editor, Run/Submit, test cases, confidence tracking
-- [ ] Topics 6–15 playable (100 more questions)
+- [x] Topics 6–15 playable (100 more questions, 150 total)
 - [ ] Public deployment with custom domain
 - [ ] Accounts, streaks and 1/3/7-day spaced revision
 - [ ] More languages: JavaScript, Java, C++

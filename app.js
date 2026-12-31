@@ -272,7 +272,7 @@ function renderHome() {
       <div class="stat-card">
         <div class="label">Topics playable</div>
         <div class="value">${playableTopics().length} of ${curriculum.topics.length}</div>
-        <div class="small muted">Rest are coming soon</div>
+        <div class="small muted">${playableTopics().length === curriculum.topics.length ? "All topics playable" : "Rest are coming soon"}</div>
       </div>
       <div class="stat-card">
         <div class="label">${weakTopic ? "Revise this topic" : "Start here"}</div>

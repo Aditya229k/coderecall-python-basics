@@ -12,6 +12,7 @@ Exit code 0 = all pass, 1 = something failed.
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,13 +28,17 @@ def normalize(text: str) -> str:
 
 
 def run_code(code: str, stdin: str) -> tuple[int, str, str]:
-    proc = subprocess.run(
-        [sys.executable, "-c", code],
-        input=stdin,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    # Run in a temp folder so file-handling questions do not
+    # create .txt/.csv files inside the project.
+    with tempfile.TemporaryDirectory() as tmp:
+        proc = subprocess.run(
+            [sys.executable, "-c", code],
+            input=stdin,
+            capture_output=True,
+            text=True,
+            timeout=10,
+            cwd=tmp,
+        )
     return proc.returncode, proc.stdout, proc.stderr
 
 
