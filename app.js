@@ -1,17 +1,46 @@
 /* CodeRecall — Python Basics
    Plain HTML/CSS/JS, no build step. Run with: python -m http.server 8000
-   Python code runs in the browser via Pyodide (pyodide-worker.js). */
+   Python code runs in the browser via Pyodide (pyodide-worker.js).
+   Auth and saved progress use Supabase (see js/ and supabase/). */
 
 "use strict";
+
+import {
+  consumeReturnHash,
+  getUser,
+  initAuth,
+  isLoggedIn,
+  onAuthChange,
+  rememberReturnHash,
+} from "./js/auth/auth-service.js";
+import {
+  authGateHtml,
+  renderAccountPage,
+  renderAuthPage,
+  updateAuthHeader,
+} from "./js/auth/auth-ui.js";
+import {
+  emptyProgress,
+  hasAnyProgress,
+  loadUserProgress,
+  recordSubmission,
+  saveUserProgress,
+  saveUserProgressNow,
+} from "./js/db/progress-store.js";
 
 /* ---------------- State ---------------- */
 const STORAGE_KEY = "coderecall-progress-v1";
 let curriculum = null;
-let progress = loadProgress();
+let progress = emptyProgress();
 
-function loadProgress() {
+function storageKey() {
+  const user = getUser();
+  return user ? `${STORAGE_KEY}:${user.id}` : STORAGE_KEY;
+}
+
+function readStoredProgress(key) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (raw) {
       const parsed = JSON.parse(raw);
       return {
@@ -22,11 +51,42 @@ function loadProgress() {
       };
     }
   } catch (e) { /* corrupted storage -> start fresh */ }
-  return { solved: {}, attempts: {}, drafts: {}, hintsUsed: {} };
+  return emptyProgress();
+}
+
+function loadProgress() {
+  return readStoredProgress(storageKey());
 }
 
 function saveProgress() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  localStorage.setItem(storageKey(), JSON.stringify(progress));
+  const user = getUser();
+  if (user) saveUserProgress(user.id, progress);
+}
+
+async function hydrateProgressForSession() {
+  const user = getUser();
+  if (!user) {
+    progress = readStoredProgress(STORAGE_KEY);
+    return;
+  }
+  const remote = await loadUserProgress(user.id);
+  const localUser = readStoredProgress(`${STORAGE_KEY}:${user.id}`);
+  const guest = readStoredProgress(STORAGE_KEY);
+  if (remote && hasAnyProgress(remote)) progress = remote;
+  else if (hasAnyProgress(localUser)) progress = localUser;
+  else if (hasAnyProgress(guest)) progress = guest;
+  else progress = emptyProgress();
+  localStorage.setItem(`${STORAGE_KEY}:${user.id}`, JSON.stringify(progress));
+  if (!remote || !hasAnyProgress(remote)) {
+    await saveUserProgressNow(user.id, progress);
+  }
+}
+
+function requirePracticeLogin() {
+  if (isLoggedIn()) return true;
+  rememberReturnHash();
+  return false;
 }
 
 /* ---------------- Helpers ---------------- */
@@ -74,6 +134,7 @@ function updateHeader() {
   const total = allQuestions().length;
   const solved = allQuestions().filter((q) => progress.solved[q.id]).length;
   $overall.textContent = total ? `${solved}/${total} solved` : "";
+  updateAuthHeader();
 }
 
 /* ---------------- Pyodide worker ---------------- */
@@ -91,7 +152,7 @@ function setEngineStatus(text, cls) {
 }
 
 function startWorker() {
-  worker = new Worker("pyodide-worker.js");
+  worker = new Worker(new URL("./pyodide-worker.js", import.meta.url));
   engineState = "loading";
   setEngineStatus("Python engine: loading… (first time takes a few seconds)");
 
@@ -259,8 +320,10 @@ function renderHome() {
 
   document.getElementById("reset-progress").addEventListener("click", () => {
     if (confirm("Reset all progress, drafts and confidence? This cannot be undone.")) {
-      progress = { solved: {}, attempts: {}, drafts: {}, hintsUsed: {} };
+      progress = emptyProgress();
       saveProgress();
+      const user = getUser();
+      if (user) saveUserProgressNow(user.id, progress);
       updateHeader();
       renderHome();
     }
@@ -390,6 +453,7 @@ function renderQuestion(questionId) {
           ${isPredict ? "" : `<button class="btn btn-ghost btn-small" id="reset-code">Reset code</button>`}
           <button class="btn btn-ghost btn-small" id="retry-engine" style="display:none">Retry Python engine</button>
         </div>
+        ${isLoggedIn() ? "" : authGateHtml()}
         <div id="verdict-area"></div>
         <div id="output-area"></div>
       </section>
@@ -402,6 +466,7 @@ function renderQuestion(questionId) {
               : `<a class="btn btn-small" href="#/topic/${topic.id}">Finish topic ✓</a>`}
     </div>`;
   window.scrollTo(0, 0);
+  if (!isLoggedIn()) rememberReturnHash();
 
   /* ----- wiring ----- */
   const editor = document.getElementById("editor");
@@ -486,6 +551,10 @@ function renderQuestion(questionId) {
   const runBtn = document.getElementById("run-btn");
   if (runBtn) {
     runBtn.addEventListener("click", async () => {
+      if (!requirePracticeLogin()) {
+        verdictArea.innerHTML = authGateHtml();
+        return;
+      }
       runBtn.disabled = true;
       outputArea.innerHTML = `<div class="output-box">${engineState === "ready"
         ? "Running…" : "Loading Python engine… first load takes a few seconds."}</div>`;
@@ -504,6 +573,10 @@ function renderQuestion(questionId) {
   }
 
   document.getElementById("submit-btn").addEventListener("click", async (e) => {
+    if (!requirePracticeLogin()) {
+      verdictArea.innerHTML = authGateHtml();
+      return;
+    }
     const submitBtn = e.currentTarget;
     submitBtn.disabled = true;
     progress.attempts[q.id] = (progress.attempts[q.id] || 0) + 1;
@@ -537,6 +610,17 @@ function renderQuestion(questionId) {
         progress.solved[q.id] = true;
         saveProgress();
         updateHeader();
+      }
+      const user = getUser();
+      if (user) {
+        recordSubmission({
+          userId: user.id,
+          questionId: q.id,
+          code: isPredict ? answer.value : editor.value,
+          passed: allPassed,
+          testsPassed: passed,
+          testsTotal: results.length,
+        });
       }
 
       verdictArea.innerHTML = allPassed
@@ -575,7 +659,10 @@ function route() {
   if (!curriculum) return;
   const hash = location.hash || "#/";
   const parts = hash.replace(/^#\//, "").split("/");
-  if (parts[0] === "topic" && parts[1]) renderTopic(parts[1]);
+  if (parts[0] === "signup") renderAuthPage("signup");
+  else if (parts[0] === "login") renderAuthPage("login");
+  else if (parts[0] === "account") renderAccountPage();
+  else if (parts[0] === "topic" && parts[1]) renderTopic(parts[1]);
   else if (parts[0] === "question" && parts[1]) renderQuestion(parts[1]);
   else renderHome();
   updateHeader();
@@ -583,25 +670,37 @@ function route() {
 
 window.addEventListener("hashchange", route);
 
-fetch("data/curriculum.json")
-  .then((res) => {
-    if (!res.ok) throw new Error("Could not load data/curriculum.json");
-    return res.json();
-  })
-  .then((data) => {
-    curriculum = data;
+async function boot() {
+  const res = await fetch("data/curriculum.json");
+  if (!res.ok) throw new Error("Could not load data/curriculum.json");
+  curriculum = await res.json();
+  try {
+    await initAuth();
+  } catch (err) {
+    console.warn("Auth could not start:", err);
+  }
+  await hydrateProgressForSession();
+  onAuthChange(async () => {
+    await hydrateProgressForSession();
+    if (isLoggedIn() && (location.hash === "#/signup" || location.hash === "#/login")) {
+      location.hash = consumeReturnHash();
+      return;
+    }
     route();
-    // Warm up the Python engine in the background so first Run is fast.
-    ensureEngine().catch(() => { /* status bar already explains; retry on question page */ });
-  })
-  .catch((err) => {
-    $app.innerHTML = `<div class="panel">
-      <h2>Could not load the curriculum</h2>
-      <p>${esc(err.message)}</p>
-      <p>Please run the project through a local server (opening index.html directly
-         as a file blocks data loading in most browsers):</p>
-      <pre class="code">python -m http.server 8000</pre>
-      <p>Then open <strong>http://localhost:8000</strong> in your browser.
-         In VS Code/Cursor you can also use the Live Server extension.</p>
-    </div>`;
   });
+  route();
+  // Warm up the Python engine in the background so first Run is fast.
+  ensureEngine().catch(() => { /* status bar already explains; retry on question page */ });
+}
+
+boot().catch((err) => {
+  $app.innerHTML = `<div class="panel">
+    <h2>Could not load the curriculum</h2>
+    <p>${esc(err.message)}</p>
+    <p>Please run the project through a local server (opening index.html directly
+       as a file blocks data loading in most browsers):</p>
+    <pre class="code">python -m http.server 8000</pre>
+    <p>Then open <strong>http://localhost:8000</strong> in your browser.
+       In VS Code/Cursor you can also use the Live Server extension.</p>
+  </div>`;
+});

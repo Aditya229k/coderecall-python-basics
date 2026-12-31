@@ -22,3 +22,6 @@ Thumbs.db
 # Editors
 .vscode/
 .idea/
+
+# Local Supabase keys — copy js/config.example.js to js/config.js
+js/config.js
