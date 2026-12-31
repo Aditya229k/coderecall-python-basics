@@ -1,0 +1,1945 @@
+{
+  "title": "CodeRecall — Python Basics",
+  "tagline": "Forgot Python? Recall it in 7 days.",
+  "topics": [
+    {
+      "id": "variables",
+      "order": 1,
+      "title": "Variables, Input & Output",
+      "tagline": "Store values, take input, print results",
+      "status": "playable",
+      "doc": {
+        "meaning": "A variable is a name that stores a value, like a labelled box. input() takes text from the user, and print() shows output on the screen.",
+        "syntax": "name = \"Aditya\"\nage = 25\ncity = input(\"Enter city: \")\nprint(name, age, city)",
+        "examples": [
+          {
+            "title": "Store and print",
+            "code": "name = \"Priya\"\nmarks = 92\nprint(name, \"scored\", marks)",
+            "output": "Priya scored 92"
+          },
+          {
+            "title": "Take input",
+            "code": "city = input()\nprint(\"You live in\", city)",
+            "output": "You live in Noida  (when input is Noida)"
+          }
+        ],
+        "mistakes": [
+          "Using a variable before giving it a value.",
+          "Variable names cannot have spaces or start with a number: use user_name, not user name or 1name.",
+          "input() always gives text (str), even if the user types a number."
+        ],
+        "revision": [
+          "name = value stores a value in a variable.",
+          "print() shows output; commas add spaces automatically.",
+          "input() reads one line as text.",
+          "Variable names: letters, numbers, underscore; never start with a number.",
+          "A variable can be given a new value anytime."
+        ]
+      },
+      "questions": [
+        {
+          "id": "variables-1",
+          "topic": "variables",
+          "title": "Print your name and age",
+          "type": "code",
+          "statement": "Take name in first line and age in second line. Print exactly:\nName: <name>\nAge: <age>",
+          "example": {
+            "input": "Aditya\n25",
+            "output": "Name: Aditya\nAge: 25"
+          },
+          "starterCode": "name = input()\nage = input()\n# print name and age here\n",
+          "tests": [
+            {
+              "stdin": "Aditya\n25",
+              "expectedStdout": "Name: Aditya\nAge: 25",
+              "hidden": false
+            },
+            {
+              "stdin": "Priya\n21",
+              "expectedStdout": "Name: Priya\nAge: 21",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Use two input() calls, then print with a label and the variable.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "name = input()\nage = input()\nprint(\"Name:\", name)\nprint(\"Age:\", age)",
+          "explanation": "Each input() reads one line. print(\"Name:\", name) prints the label, a space, then the value."
+        },
+        {
+          "id": "variables-2",
+          "topic": "variables",
+          "title": "Predict output after variable value changes",
+          "type": "predict",
+          "statement": "Read the code carefully. Do not run it in your head too fast — go line by line. Type the exact output, one line per print().",
+          "example": {
+            "input": "",
+            "output": "5\n15"
+          },
+          "starterCode": "x = 5\nprint(x)\nx = 10\nprint(x + 5)",
+          "tests": [
+            {
+              "stdin": "",
+              "expectedStdout": "5\n15",
+              "hidden": false
+            },
+            {
+              "stdin": "",
+              "expectedStdout": "5\n15",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "The second print uses the new value of x.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "x = 5\nprint(x)\nx = 10\nprint(x + 5)",
+          "explanation": "x starts as 5, so first print is 5. Then x becomes 10, so x + 5 is 15.",
+          "snippet": "x = 5\nprint(x)\nx = 10\nprint(x + 5)",
+          "expectedAnswer": "5\n15"
+        },
+        {
+          "id": "variables-3",
+          "topic": "variables",
+          "title": "Swap two variables",
+          "type": "code",
+          "statement": "Take two integers a and b. Swap their values and print:\na = <new a>\nb = <new b>",
+          "example": {
+            "input": "10\n20",
+            "output": "a = 20\nb = 10"
+          },
+          "starterCode": "a = int(input())\nb = int(input())\n# swap a and b\n",
+          "tests": [
+            {
+              "stdin": "10\n20",
+              "expectedStdout": "a = 20\nb = 10",
+              "hidden": false
+            },
+            {
+              "stdin": "7\n3",
+              "expectedStdout": "a = 3\nb = 7",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Python can swap in one line: a, b = b, a",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "a = int(input())\nb = int(input())\na, b = b, a\nprint(\"a =\", a)\nprint(\"b =\", b)",
+          "explanation": "a, b = b, a first remembers both old values, then assigns them crossed over."
+        },
+        {
+          "id": "variables-4",
+          "topic": "variables",
+          "title": "Take name as input and print greeting",
+          "type": "code",
+          "statement": "Take a name as input and print: Hello, <name>!",
+          "example": {
+            "input": "Aditya",
+            "output": "Hello, Aditya!"
+          },
+          "starterCode": "name = input()\n# print greeting\n",
+          "tests": [
+            {
+              "stdin": "Aditya",
+              "expectedStdout": "Hello, Aditya!",
+              "hidden": false
+            },
+            {
+              "stdin": "Sara",
+              "expectedStdout": "Hello, Sara!",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Join the exclamation mark to the name with + so there is no space before it.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "name = input()\nprint(\"Hello,\", name + \"!\")",
+          "explanation": "print adds spaces between comma-separated values, so name + \"!\" keeps ! attached to the name."
+        },
+        {
+          "id": "variables-5",
+          "topic": "variables",
+          "title": "Take length and width, print rectangle area",
+          "type": "code",
+          "statement": "Take length and width (integers) and print: Area: <length * width>",
+          "example": {
+            "input": "10\n5",
+            "output": "Area: 50"
+          },
+          "starterCode": "length = int(input())\nwidth = int(input())\n# print area\n",
+          "tests": [
+            {
+              "stdin": "10\n5",
+              "expectedStdout": "Area: 50",
+              "hidden": false
+            },
+            {
+              "stdin": "7\n6",
+              "expectedStdout": "Area: 42",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Area of a rectangle is length multiplied by width.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "length = int(input())\nwidth = int(input())\nprint(\"Area:\", length * width)",
+          "explanation": "Convert inputs to int first, then multiply."
+        },
+        {
+          "id": "variables-6",
+          "topic": "variables",
+          "title": "Calculate total bill from price and quantity",
+          "type": "code",
+          "statement": "Take price and quantity (integers) and print: Total: <price * quantity>",
+          "example": {
+            "input": "200\n3",
+            "output": "Total: 600"
+          },
+          "starterCode": "price = int(input())\nquantity = int(input())\n# print total\n",
+          "tests": [
+            {
+              "stdin": "200\n3",
+              "expectedStdout": "Total: 600",
+              "hidden": false
+            },
+            {
+              "stdin": "150\n4",
+              "expectedStdout": "Total: 600",
+              "hidden": true
+            },
+            {
+              "stdin": "99\n2",
+              "expectedStdout": "Total: 198",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Total bill = price of one item × number of items.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "price = int(input())\nquantity = int(input())\nprint(\"Total:\", price * quantity)",
+          "explanation": "Multiply price by quantity and print with the Total: label."
+        },
+        {
+          "id": "variables-7",
+          "topic": "variables",
+          "title": "Print values using sep and end",
+          "type": "code",
+          "statement": "Take day, month and year as text (keep leading zeros). Print them like 31-12-2026! using sep and end in one print() call.",
+          "example": {
+            "input": "31\n12\n2026",
+            "output": "31-12-2026!"
+          },
+          "starterCode": "day = input()\nmonth = input()\nyear = input()\n# print day-month-year! using sep and end\n",
+          "tests": [
+            {
+              "stdin": "31\n12\n2026",
+              "expectedStdout": "31-12-2026!",
+              "hidden": false
+            },
+            {
+              "stdin": "05\n01\n2027",
+              "expectedStdout": "05-01-2027!",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "sep controls what goes between values; end controls what comes after the last value.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "day = input()\nmonth = input()\nyear = input()\nprint(day, month, year, sep=\"-\", end=\"!\\n\")",
+          "explanation": "sep=\"-\" joins the three values with dashes, and end=\"!\\n\" finishes with ! and a new line. Inputs stay text so 05 keeps its zero."
+        },
+        {
+          "id": "variables-8",
+          "topic": "variables",
+          "title": "Fix wrong variable names",
+          "type": "fix-bug",
+          "statement": "This code has a wrong variable name. Fix it so it takes a name and prints: Hello, <name>",
+          "example": {
+            "input": "Aditya",
+            "output": "Hello, Aditya"
+          },
+          "starterCode": "user-name = input()\nprint(\"Hello,\", user_name)",
+          "tests": [
+            {
+              "stdin": "Aditya",
+              "expectedStdout": "Hello, Aditya",
+              "hidden": false
+            },
+            {
+              "stdin": "Meera",
+              "expectedStdout": "Hello, Meera",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Variable names cannot contain a hyphen; Python reads it as minus.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "user_name = input()\nprint(\"Hello,\", user_name)",
+          "explanation": "user-name means user minus name. Use an underscore: user_name."
+        },
+        {
+          "id": "variables-9",
+          "topic": "variables",
+          "title": "Calculate yearly salary from monthly salary",
+          "type": "code",
+          "statement": "Take monthly salary (integer) and print: Yearly Salary: <monthly * 12>",
+          "example": {
+            "input": "50000",
+            "output": "Yearly Salary: 600000"
+          },
+          "starterCode": "monthly = int(input())\n# print yearly salary\n",
+          "tests": [
+            {
+              "stdin": "50000",
+              "expectedStdout": "Yearly Salary: 600000",
+              "hidden": false
+            },
+            {
+              "stdin": "35000",
+              "expectedStdout": "Yearly Salary: 420000",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "One year has 12 months.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "monthly = int(input())\nprint(\"Yearly Salary:\", monthly * 12)",
+          "explanation": "Multiply the monthly salary by 12."
+        },
+        {
+          "id": "variables-10",
+          "topic": "variables",
+          "title": "Mini task: Student profile card",
+          "type": "mini-task",
+          "statement": "Take name, city and course in three lines. Print a profile card:\nName: <name>\nCity: <city>\nCourse: <course>",
+          "example": {
+            "input": "Aditya\nNoida\nPython",
+            "output": "Name: Aditya\nCity: Noida\nCourse: Python"
+          },
+          "starterCode": "name = input()\ncity = input()\ncourse = input()\n# print the profile card\n",
+          "tests": [
+            {
+              "stdin": "Aditya\nNoida\nPython",
+              "expectedStdout": "Name: Aditya\nCity: Noida\nCourse: Python",
+              "hidden": false
+            },
+            {
+              "stdin": "Priya\nDelhi\nJava",
+              "expectedStdout": "Name: Priya\nCity: Delhi\nCourse: Java",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Three inputs, three print lines, each with its label.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "name = input()\ncity = input()\ncourse = input()\nprint(\"Name:\", name)\nprint(\"City:\", city)\nprint(\"Course:\", course)",
+          "explanation": "This combines everything from the topic: variables, input and labelled output."
+        }
+      ]
+    },
+    {
+      "id": "data-types",
+      "order": 2,
+      "title": "Data Types & Type Conversion",
+      "tagline": "int, float, str, bool — and converting between them",
+      "status": "playable",
+      "doc": {
+        "meaning": "Every value has a type: int (whole number), float (decimal), str (text), bool (True/False) and None (nothing). Type conversion changes a value from one type to another, like int(\"25\") → 25.",
+        "syntax": "age = int(\"25\")      # text to int\nprice = float(\"99.5\") # text to float\ntext = str(100)       # number to text\nprint(type(age))      # check the type",
+        "examples": [
+          {
+            "title": "Types",
+            "code": "print(type(10).__name__)\nprint(type(10.5).__name__)\nprint(type(\"10\").__name__)",
+            "output": "int\nfloat\nstr"
+          },
+          {
+            "title": "Convert input",
+            "code": "age = int(input())\nprint(age + 1)",
+            "output": "26  (when input is 25)"
+          }
+        ],
+        "mistakes": [
+          "Adding int and str: 25 + \"1\" gives an error. Convert first.",
+          "Forgetting input() always returns str.",
+          "int(9.99) does not round — it cuts the decimal part and gives 9."
+        ],
+        "revision": [
+          "int = whole number, float = decimal, str = text, bool = True/False.",
+          "input() always gives str.",
+          "int(), float(), str() convert between types.",
+          "type(x) tells the type of x.",
+          "None means no value."
+        ]
+      },
+      "questions": [
+        {
+          "id": "data-types-1",
+          "topic": "data-types",
+          "title": "Predict type of 10, 10.5, \"10\" and True",
+          "type": "predict",
+          "statement": "Read the code carefully. Do not run it in your head too fast — go line by line. Type the exact output, one line per print().",
+          "example": {
+            "input": "",
+            "output": "int\nfloat\nstr\nbool"
+          },
+          "starterCode": "print(type(10).__name__)\nprint(type(10.5).__name__)\nprint(type(\"10\").__name__)\nprint(type(True).__name__)",
+          "tests": [
+            {
+              "stdin": "",
+              "expectedStdout": "int\nfloat\nstr\nbool",
+              "hidden": false
+            },
+            {
+              "stdin": "",
+              "expectedStdout": "int\nfloat\nstr\nbool",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Quotes make it text, even if it looks like a number.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "print(type(10).__name__)\nprint(type(10.5).__name__)\nprint(type(\"10\").__name__)\nprint(type(True).__name__)",
+          "explanation": "10 is int, 10.5 is float, \"10\" is str because of quotes, True is bool.",
+          "snippet": "print(type(10).__name__)\nprint(type(10.5).__name__)\nprint(type(\"10\").__name__)\nprint(type(True).__name__)",
+          "expectedAnswer": "int\nfloat\nstr\nbool"
+        },
+        {
+          "id": "data-types-2",
+          "topic": "data-types",
+          "title": "Fix int + str error",
+          "type": "fix-bug",
+          "statement": "This code crashes because input() gives text. Fix it so it prints the age after 1 year: Next year: <age + 1>",
+          "example": {
+            "input": "25",
+            "output": "Next year: 26"
+          },
+          "starterCode": "age = input()\nprint(\"Next year:\", age + 1)",
+          "tests": [
+            {
+              "stdin": "25",
+              "expectedStdout": "Next year: 26",
+              "hidden": false
+            },
+            {
+              "stdin": "40",
+              "expectedStdout": "Next year: 41",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Wrap input() with int() to convert the text to a number.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "age = int(input())\nprint(\"Next year:\", age + 1)",
+          "explanation": "input() returns str, and str + int is an error. int(input()) converts first, then addition works."
+        },
+        {
+          "id": "data-types-3",
+          "topic": "data-types",
+          "title": "Convert string number to integer and add",
+          "type": "code",
+          "statement": "Take two numbers as input (they come as text). Convert and print: Sum: <a + b>",
+          "example": {
+            "input": "10\n20",
+            "output": "Sum: 30"
+          },
+          "starterCode": "a = input()\nb = input()\n# convert and print sum\n",
+          "tests": [
+            {
+              "stdin": "10\n20",
+              "expectedStdout": "Sum: 30",
+              "hidden": false
+            },
+            {
+              "stdin": "7\n8",
+              "expectedStdout": "Sum: 15",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Without conversion, \"10\" + \"20\" would join text and give 1020.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "a = int(input())\nb = int(input())\nprint(\"Sum:\", a + b)",
+          "explanation": "int() conversion makes + do maths instead of joining text."
+        },
+        {
+          "id": "data-types-4",
+          "topic": "data-types",
+          "title": "Predict int(9.99) output",
+          "type": "predict",
+          "statement": "Read the code carefully. Do not run it in your head too fast — go line by line. Type the exact output, one line per print().",
+          "example": {
+            "input": "",
+            "output": "9\n-9\n5.0"
+          },
+          "starterCode": "print(int(9.99))\nprint(int(-9.99))\nprint(float(5))",
+          "tests": [
+            {
+              "stdin": "",
+              "expectedStdout": "9\n-9\n5.0",
+              "hidden": false
+            },
+            {
+              "stdin": "",
+              "expectedStdout": "9\n-9\n5.0",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "int() cuts the decimal part; it never rounds up.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "print(int(9.99))\nprint(int(-9.99))\nprint(float(5))",
+          "explanation": "int(9.99) is 9 and int(-9.99) is -9 because the decimal part is removed. float(5) is 5.0.",
+          "snippet": "print(int(9.99))\nprint(int(-9.99))\nprint(float(5))",
+          "expectedAnswer": "9\n-9\n5.0"
+        },
+        {
+          "id": "data-types-5",
+          "topic": "data-types",
+          "title": "Check truthy and falsy values",
+          "type": "code",
+          "statement": "Take an integer. Print True if it is truthy, False if it is falsy. (Hint: bool(number))",
+          "example": {
+            "input": "0",
+            "output": "False"
+          },
+          "starterCode": "n = int(input())\n# print bool(n)\n",
+          "tests": [
+            {
+              "stdin": "0",
+              "expectedStdout": "False",
+              "hidden": false
+            },
+            {
+              "stdin": "5",
+              "expectedStdout": "True",
+              "hidden": true
+            },
+            {
+              "stdin": "-3",
+              "expectedStdout": "True",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Only 0 is falsy among numbers.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "n = int(input())\nprint(bool(n))",
+          "explanation": "bool(0) is False; every non-zero number, even negative, is True."
+        },
+        {
+          "id": "data-types-6",
+          "topic": "data-types",
+          "title": "Check whether a value is None",
+          "type": "code",
+          "statement": "Take a line of input. If it is exactly none, set the value to None. Print True if the value is None, else False.",
+          "example": {
+            "input": "none",
+            "output": "True"
+          },
+          "starterCode": "value = input()\nif value == \"none\":\n    value = None\n# print whether value is None\n",
+          "tests": [
+            {
+              "stdin": "none",
+              "expectedStdout": "True",
+              "hidden": false
+            },
+            {
+              "stdin": "Rahul",
+              "expectedStdout": "False",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Use `is None` to check for None.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "value = input()\nif value == \"none\":\n    value = None\nprint(value is None)",
+          "explanation": "None means no value. The `is` operator checks identity, which is the correct way for None."
+        },
+        {
+          "id": "data-types-7",
+          "topic": "data-types",
+          "title": "Take age input and print next year's age",
+          "type": "code",
+          "statement": "Take age as input and print: Next year you will be <age + 1>",
+          "example": {
+            "input": "25",
+            "output": "Next year you will be 26"
+          },
+          "starterCode": "age = int(input())\n# print next year's age\n",
+          "tests": [
+            {
+              "stdin": "25",
+              "expectedStdout": "Next year you will be 26",
+              "hidden": false
+            },
+            {
+              "stdin": "18",
+              "expectedStdout": "Next year you will be 19",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Convert the input to int before adding 1.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "age = int(input())\nprint(\"Next year you will be\", age + 1)",
+          "explanation": "int(input()) gives a number, so age + 1 works."
+        },
+        {
+          "id": "data-types-8",
+          "topic": "data-types",
+          "title": "Add GST to a product price",
+          "type": "code",
+          "statement": "Take a price (decimal allowed). Add 18% GST and print the total with 2 decimal places, like: Total: 1180.00",
+          "example": {
+            "input": "1000",
+            "output": "Total: 1180.00"
+          },
+          "starterCode": "price = float(input())\n# add 18% GST and print with 2 decimals\n",
+          "tests": [
+            {
+              "stdin": "1000",
+              "expectedStdout": "Total: 1180.00",
+              "hidden": false
+            },
+            {
+              "stdin": "499",
+              "expectedStdout": "Total: 588.82",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Adding 18% means multiplying by 1.18. Use :.2f for 2 decimals.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "price = float(input())\ntotal = price * 1.18\nprint(f\"Total: {total:.2f}\")",
+          "explanation": "price * 1.18 adds 18% GST. The f-string format :.2f shows exactly 2 decimal places."
+        },
+        {
+          "id": "data-types-9",
+          "topic": "data-types",
+          "title": "Predict type of /, // and %",
+          "type": "predict",
+          "statement": "Read the code carefully. Do not run it in your head too fast — go line by line. Type the exact output, one line per print().",
+          "example": {
+            "input": "",
+            "output": "5.0 5 1\nfloat int int"
+          },
+          "starterCode": "print(10 / 2, 10 // 2, 10 % 3)\nprint(type(10 / 2).__name__, type(10 // 2).__name__, type(10 % 3).__name__)",
+          "tests": [
+            {
+              "stdin": "",
+              "expectedStdout": "5.0 5 1\nfloat int int",
+              "hidden": false
+            },
+            {
+              "stdin": "",
+              "expectedStdout": "5.0 5 1\nfloat int int",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "/ always gives a float, even when the answer is whole.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "print(10 / 2, 10 // 2, 10 % 3)\nprint(type(10 / 2).__name__, type(10 // 2).__name__, type(10 % 3).__name__)",
+          "explanation": "10 / 2 is 5.0 (float), 10 // 2 is 5 (int, floor division), 10 % 3 is 1 (int, remainder).",
+          "snippet": "print(10 / 2, 10 // 2, 10 % 3)\nprint(type(10 / 2).__name__, type(10 // 2).__name__, type(10 % 3).__name__)",
+          "expectedAnswer": "5.0 5 1\nfloat int int"
+        },
+        {
+          "id": "data-types-10",
+          "topic": "data-types",
+          "title": "Mini task: Marks percentage calculator",
+          "type": "mini-task",
+          "statement": "Take obtained marks and total marks. Print percentage with 2 decimals, like: Percentage: 85.00%",
+          "example": {
+            "input": "425\n500",
+            "output": "Percentage: 85.00%"
+          },
+          "starterCode": "obtained = float(input())\ntotal = float(input())\n# print percentage\n",
+          "tests": [
+            {
+              "stdin": "425\n500",
+              "expectedStdout": "Percentage: 85.00%",
+              "hidden": false
+            },
+            {
+              "stdin": "180\n200",
+              "expectedStdout": "Percentage: 90.00%",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Percentage = obtained / total × 100.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "obtained = float(input())\ntotal = float(input())\npercentage = obtained / total * 100\nprint(f\"Percentage: {percentage:.2f}%\")",
+          "explanation": "Divide obtained by total, multiply by 100, and format to 2 decimals."
+        }
+      ]
+    },
+    {
+      "id": "operators",
+      "order": 3,
+      "title": "Operators",
+      "tagline": "Maths, comparison and logic symbols",
+      "status": "playable",
+      "doc": {
+        "meaning": "Operators do work on values: arithmetic (+ - * / // % **), comparison (== != > < >= <=) which give True/False, and logical (and, or, not) which combine conditions.",
+        "syntax": "print(10 // 3)   # 3  floor division\nprint(10 % 3)    # 1  remainder\nprint(2 ** 3)    # 8  power\nprint(10 > 5 and 5 > 1)  # True",
+        "examples": [
+          {
+            "title": "Remainder",
+            "code": "print(17 % 5)",
+            "output": "2"
+          },
+          {
+            "title": "Logic",
+            "code": "age = 20\nprint(age >= 18 and age < 60)",
+            "output": "True"
+          }
+        ],
+        "mistakes": [
+          "Using = instead of == for comparison. = assigns, == compares.",
+          "Thinking % means percent — in Python it means remainder.",
+          "Forgetting brackets change order: 2 + 3 * 4 is 14, not 20."
+        ],
+        "revision": [
+          "/ gives float, // gives floor, % gives remainder, ** is power.",
+          "== compares, = assigns.",
+          "and = both true, or = any true, not = opposite.",
+          "+=, -=, *= update a variable in place.",
+          "* and / happen before + and - unless brackets say otherwise."
+        ]
+      },
+      "questions": [
+        {
+          "id": "operators-1",
+          "topic": "operators",
+          "title": "Predict arithmetic operator output",
+          "type": "predict",
+          "statement": "Read the code carefully. Do not run it in your head too fast — go line by line. Type the exact output, one line per print().",
+          "example": {
+            "input": "",
+            "output": "16\n26"
+          },
+          "starterCode": "print(10 + 3 * 2)\nprint((10 + 3) * 2)",
+          "tests": [
+            {
+              "stdin": "",
+              "expectedStdout": "16\n26",
+              "hidden": false
+            },
+            {
+              "stdin": "",
+              "expectedStdout": "16\n26",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Multiplication happens before addition, unless brackets come first.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "print(10 + 3 * 2)\nprint((10 + 3) * 2)",
+          "explanation": "10 + 3 * 2 = 10 + 6 = 16. Brackets first: (10 + 3) * 2 = 13 * 2 = 26.",
+          "snippet": "print(10 + 3 * 2)\nprint((10 + 3) * 2)",
+          "expectedAnswer": "16\n26"
+        },
+        {
+          "id": "operators-2",
+          "topic": "operators",
+          "title": "Use floor division and modulus",
+          "type": "code",
+          "statement": "Take two integers a and b. Print:\nQuotient: <a // b>\nRemainder: <a % b>",
+          "example": {
+            "input": "17\n5",
+            "output": "Quotient: 3\nRemainder: 2"
+          },
+          "starterCode": "a = int(input())\nb = int(input())\n# print quotient and remainder\n",
+          "tests": [
+            {
+              "stdin": "17\n5",
+              "expectedStdout": "Quotient: 3\nRemainder: 2",
+              "hidden": false
+            },
+            {
+              "stdin": "100\n7",
+              "expectedStdout": "Quotient: 14\nRemainder: 2",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "// gives how many full times b fits in a; % gives what is left.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "a = int(input())\nb = int(input())\nprint(\"Quotient:\", a // b)\nprint(\"Remainder:\", a % b)",
+          "explanation": "17 // 5 is 3 and 17 % 5 is 2, because 5×3=15 and 2 remains."
+        },
+        {
+          "id": "operators-3",
+          "topic": "operators",
+          "title": "Predict comparison output",
+          "type": "predict",
+          "statement": "Read the code carefully. Do not run it in your head too fast — go line by line. Type the exact output, one line per print().",
+          "example": {
+            "input": "",
+            "output": "True True False False"
+          },
+          "starterCode": "print(10 > 5, 10 == 10, 10 != 10, 5 >= 10)",
+          "tests": [
+            {
+              "stdin": "",
+              "expectedStdout": "True True False False",
+              "hidden": false
+            },
+            {
+              "stdin": "",
+              "expectedStdout": "True True False False",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Each comparison gives True or False.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "print(10 > 5, 10 == 10, 10 != 10, 5 >= 10)",
+          "explanation": "10>5 True, 10==10 True, 10!=10 False (they are equal), 5>=10 False.",
+          "snippet": "print(10 > 5, 10 == 10, 10 != 10, 5 >= 10)",
+          "expectedAnswer": "True True False False"
+        },
+        {
+          "id": "operators-4",
+          "topic": "operators",
+          "title": "Use and, or and not",
+          "type": "code",
+          "statement": "Take age (integer) and has_id (yes/no). Print True only if age is 18 or more AND has_id is yes. Else print False.",
+          "example": {
+            "input": "20\nyes",
+            "output": "True"
+          },
+          "starterCode": "age = int(input())\nhas_id = input()\n# print the result\n",
+          "tests": [
+            {
+              "stdin": "20\nyes",
+              "expectedStdout": "True",
+              "hidden": false
+            },
+            {
+              "stdin": "20\nno",
+              "expectedStdout": "False",
+              "hidden": true
+            },
+            {
+              "stdin": "16\nyes",
+              "expectedStdout": "False",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "and needs both sides to be True.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "age = int(input())\nhas_id = input()\nprint(age >= 18 and has_id == \"yes\")",
+          "explanation": "age >= 18 and has_id == \"yes\" is True only when both conditions hold."
+        },
+        {
+          "id": "operators-5",
+          "topic": "operators",
+          "title": "Use +=, -= and *=",
+          "type": "code",
+          "statement": "Take balance and deposit (integers). Add deposit to balance using +=, then double balance using *=. Print: Balance: <balance>",
+          "example": {
+            "input": "1000\n500",
+            "output": "Balance: 3000"
+          },
+          "starterCode": "balance = int(input())\ndeposit = int(input())\n# use += then *=\n",
+          "tests": [
+            {
+              "stdin": "1000\n500",
+              "expectedStdout": "Balance: 3000",
+              "hidden": false
+            },
+            {
+              "stdin": "200\n50",
+              "expectedStdout": "Balance: 500",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "balance += deposit means balance = balance + deposit.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "balance = int(input())\ndeposit = int(input())\nbalance += deposit\nbalance *= 2\nprint(\"Balance:\", balance)",
+          "explanation": "First balance becomes 1500, then doubling makes 3000."
+        },
+        {
+          "id": "operators-6",
+          "topic": "operators",
+          "title": "Check even or odd using %",
+          "type": "code",
+          "statement": "Take an integer. Print Even if it is even, else Odd. Use the % operator.",
+          "example": {
+            "input": "10",
+            "output": "Even"
+          },
+          "starterCode": "n = int(input())\n# print Even or Odd\n",
+          "tests": [
+            {
+              "stdin": "10",
+              "expectedStdout": "Even",
+              "hidden": false
+            },
+            {
+              "stdin": "7",
+              "expectedStdout": "Odd",
+              "hidden": true
+            },
+            {
+              "stdin": "0",
+              "expectedStdout": "Even",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Even numbers leave remainder 0 when divided by 2.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "n = int(input())\nif n % 2 == 0:\n    print(\"Even\")\nelse:\n    print(\"Odd\")",
+          "explanation": "n % 2 == 0 is the standard even check."
+        },
+        {
+          "id": "operators-7",
+          "topic": "operators",
+          "title": "Check whether marks are between 40 and 100",
+          "type": "code",
+          "statement": "Take marks (integer). Print True if marks are between 40 and 100 (both included), else False.",
+          "example": {
+            "input": "75",
+            "output": "True"
+          },
+          "starterCode": "marks = int(input())\n# print True or False\n",
+          "tests": [
+            {
+              "stdin": "75",
+              "expectedStdout": "True",
+              "hidden": false
+            },
+            {
+              "stdin": "30",
+              "expectedStdout": "False",
+              "hidden": true
+            },
+            {
+              "stdin": "100",
+              "expectedStdout": "True",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Python allows chained comparison: 40 <= marks <= 100.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "marks = int(input())\nprint(40 <= marks <= 100)",
+          "explanation": "Chained comparison checks both sides in one expression."
+        },
+        {
+          "id": "operators-8",
+          "topic": "operators",
+          "title": "Check discount eligibility using logical operators",
+          "type": "code",
+          "statement": "Take amount (integer) and is_member (yes/no). Print True if amount is 1000 or more OR is_member is yes. Else False.",
+          "example": {
+            "input": "1500\nno",
+            "output": "True"
+          },
+          "starterCode": "amount = int(input())\nis_member = input()\n# print True or False\n",
+          "tests": [
+            {
+              "stdin": "1500\nno",
+              "expectedStdout": "True",
+              "hidden": false
+            },
+            {
+              "stdin": "500\nyes",
+              "expectedStdout": "True",
+              "hidden": true
+            },
+            {
+              "stdin": "500\nno",
+              "expectedStdout": "False",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "or needs only one side to be True.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "amount = int(input())\nis_member = input()\nprint(amount >= 1000 or is_member == \"yes\")",
+          "explanation": "Either a big amount or membership gives the discount."
+        },
+        {
+          "id": "operators-9",
+          "topic": "operators",
+          "title": "Calculate square and cube using **",
+          "type": "code",
+          "statement": "Take an integer n. Print:\nSquare: <n ** 2>\nCube: <n ** 3>",
+          "example": {
+            "input": "5",
+            "output": "Square: 25\nCube: 125"
+          },
+          "starterCode": "n = int(input())\n# print square and cube\n",
+          "tests": [
+            {
+              "stdin": "5",
+              "expectedStdout": "Square: 25\nCube: 125",
+              "hidden": false
+            },
+            {
+              "stdin": "3",
+              "expectedStdout": "Square: 9\nCube: 27",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "** is the power operator.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "n = int(input())\nprint(\"Square:\", n ** 2)\nprint(\"Cube:\", n ** 3)",
+          "explanation": "n ** 2 is n×n and n ** 3 is n×n×n."
+        },
+        {
+          "id": "operators-10",
+          "topic": "operators",
+          "title": "Fix operator precedence in a bill calculation",
+          "type": "fix-bug",
+          "statement": "GST of 18% should apply on (price + delivery), but the code applies it wrongly. Fix it and print total with 2 decimals: Total: <amount>",
+          "example": {
+            "input": "1000\n100",
+            "output": "Total: 1298.00"
+          },
+          "starterCode": "price = float(input())\ndelivery = float(input())\ntotal = price + delivery * 18 / 100\nprint(f\"Total: {total:.2f}\")",
+          "tests": [
+            {
+              "stdin": "1000\n100",
+              "expectedStdout": "Total: 1298.00",
+              "hidden": false
+            },
+            {
+              "stdin": "500\n50",
+              "expectedStdout": "Total: 649.00",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Brackets force price + delivery to happen before GST.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "price = float(input())\ndelivery = float(input())\ntotal = (price + delivery) * 1.18\nprint(f\"Total: {total:.2f}\")",
+          "explanation": "Without brackets, multiplication happens first and GST applies only to delivery. (price + delivery) * 1.18 is correct."
+        }
+      ]
+    },
+    {
+      "id": "conditions",
+      "order": 4,
+      "title": "Conditions — if, elif, else",
+      "tagline": "Make decisions in code",
+      "status": "playable",
+      "doc": {
+        "meaning": "Conditions let your program choose what to do. if checks the first condition, elif checks more, and else runs when nothing matched. Indentation (spaces) decides which lines belong to which block.",
+        "syntax": "marks = 75\nif marks >= 90:\n    print(\"A\")\nelif marks >= 40:\n    print(\"Pass\")\nelse:\n    print(\"Fail\")",
+        "examples": [
+          {
+            "title": "Simple if-else",
+            "code": "age = 20\nif age >= 18:\n    print(\"Adult\")\nelse:\n    print(\"Minor\")",
+            "output": "Adult"
+          }
+        ],
+        "mistakes": [
+          "Forgetting the colon : after the condition.",
+          "Wrong indentation — lines inside if must be indented equally.",
+          "Using = instead of == inside a condition."
+        ],
+        "revision": [
+          "if → elif → else, checked top to bottom.",
+          "Only the first true block runs.",
+          "Colon and indentation are compulsory.",
+          "== compares values.",
+          "else needs no condition."
+        ]
+      },
+      "questions": [
+        {
+          "id": "conditions-1",
+          "topic": "conditions",
+          "title": "Positive, negative or zero",
+          "type": "code",
+          "statement": "Take an integer. Print Positive, Negative or Zero.",
+          "example": {
+            "input": "10",
+            "output": "Positive"
+          },
+          "starterCode": "n = int(input())\n# print Positive, Negative or Zero\n",
+          "tests": [
+            {
+              "stdin": "10",
+              "expectedStdout": "Positive",
+              "hidden": false
+            },
+            {
+              "stdin": "-5",
+              "expectedStdout": "Negative",
+              "hidden": true
+            },
+            {
+              "stdin": "0",
+              "expectedStdout": "Zero",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Check > 0 first, then < 0, else it must be zero.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "n = int(input())\nif n > 0:\n    print(\"Positive\")\nelif n < 0:\n    print(\"Negative\")\nelse:\n    print(\"Zero\")",
+          "explanation": "Three cases need if, elif and else."
+        },
+        {
+          "id": "conditions-2",
+          "topic": "conditions",
+          "title": "Even or odd number",
+          "type": "code",
+          "statement": "Take an integer. Print Even or Odd.",
+          "example": {
+            "input": "42",
+            "output": "Even"
+          },
+          "starterCode": "n = int(input())\n# print Even or Odd\n",
+          "tests": [
+            {
+              "stdin": "42",
+              "expectedStdout": "Even",
+              "hidden": false
+            },
+            {
+              "stdin": "13",
+              "expectedStdout": "Odd",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Remainder 0 after dividing by 2 means even.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "n = int(input())\nif n % 2 == 0:\n    print(\"Even\")\nelse:\n    print(\"Odd\")",
+          "explanation": "n % 2 == 0 decides even vs odd."
+        },
+        {
+          "id": "conditions-3",
+          "topic": "conditions",
+          "title": "Voting eligibility",
+          "type": "code",
+          "statement": "Take age. Print Eligible if age is 18 or more, else Not Eligible.",
+          "example": {
+            "input": "18",
+            "output": "Eligible"
+          },
+          "starterCode": "age = int(input())\n# print eligibility\n",
+          "tests": [
+            {
+              "stdin": "18",
+              "expectedStdout": "Eligible",
+              "hidden": false
+            },
+            {
+              "stdin": "17",
+              "expectedStdout": "Not Eligible",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "18 exactly is eligible, so use >=.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "age = int(input())\nif age >= 18:\n    print(\"Eligible\")\nelse:\n    print(\"Not Eligible\")",
+          "explanation": "age >= 18 covers 18 and above."
+        },
+        {
+          "id": "conditions-4",
+          "topic": "conditions",
+          "title": "Grade from marks",
+          "type": "code",
+          "statement": "Take marks. Print grade: 90+ A, 75+ B, 60+ C, 40+ D, below 40 F. Print only the letter.",
+          "example": {
+            "input": "92",
+            "output": "A"
+          },
+          "starterCode": "marks = int(input())\n# print grade letter\n",
+          "tests": [
+            {
+              "stdin": "92",
+              "expectedStdout": "A",
+              "hidden": false
+            },
+            {
+              "stdin": "78",
+              "expectedStdout": "B",
+              "hidden": true
+            },
+            {
+              "stdin": "45",
+              "expectedStdout": "D",
+              "hidden": true
+            },
+            {
+              "stdin": "30",
+              "expectedStdout": "F",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Check from the highest grade downwards.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "marks = int(input())\nif marks >= 90:\n    print(\"A\")\nelif marks >= 75:\n    print(\"B\")\nelif marks >= 60:\n    print(\"C\")\nelif marks >= 40:\n    print(\"D\")\nelse:\n    print(\"F\")",
+          "explanation": "Order matters: checking >= 40 first would catch A students too. Highest first is correct."
+        },
+        {
+          "id": "conditions-5",
+          "topic": "conditions",
+          "title": "Largest of three numbers",
+          "type": "code",
+          "statement": "Take three integers. Print: Largest: <biggest>",
+          "example": {
+            "input": "10\n25\n15",
+            "output": "Largest: 25"
+          },
+          "starterCode": "a = int(input())\nb = int(input())\nc = int(input())\n# print largest\n",
+          "tests": [
+            {
+              "stdin": "10\n25\n15",
+              "expectedStdout": "Largest: 25",
+              "hidden": false
+            },
+            {
+              "stdin": "50\n20\n30",
+              "expectedStdout": "Largest: 50",
+              "hidden": true
+            },
+            {
+              "stdin": "5\n5\n5",
+              "expectedStdout": "Largest: 5",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Compare a with both others using and.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "a = int(input())\nb = int(input())\nc = int(input())\nif a >= b and a >= c:\n    largest = a\nelif b >= c:\n    largest = b\nelse:\n    largest = c\nprint(\"Largest:\", largest)",
+          "explanation": "If a beats both it is largest; else compare b and c."
+        },
+        {
+          "id": "conditions-6",
+          "topic": "conditions",
+          "title": "Leap year check",
+          "type": "code",
+          "statement": "Take a year. Print Leap Year or Not Leap Year. Leap if divisible by 400, or divisible by 4 but not by 100.",
+          "example": {
+            "input": "2024",
+            "output": "Leap Year"
+          },
+          "starterCode": "year = int(input())\n# print leap year result\n",
+          "tests": [
+            {
+              "stdin": "2024",
+              "expectedStdout": "Leap Year",
+              "hidden": false
+            },
+            {
+              "stdin": "2023",
+              "expectedStdout": "Not Leap Year",
+              "hidden": true
+            },
+            {
+              "stdin": "2000",
+              "expectedStdout": "Leap Year",
+              "hidden": true
+            },
+            {
+              "stdin": "1900",
+              "expectedStdout": "Not Leap Year",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Combine the two rules with or, and group the second rule in brackets.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "year = int(input())\nif year % 400 == 0 or (year % 4 == 0 and year % 100 != 0):\n    print(\"Leap Year\")\nelse:\n    print(\"Not Leap Year\")",
+          "explanation": "2000 is leap (divisible by 400) but 1900 is not (divisible by 100, not 400)."
+        },
+        {
+          "id": "conditions-7",
+          "topic": "conditions",
+          "title": "Username and password login check",
+          "type": "code",
+          "statement": "Take username and password. Correct values are admin and python123. Print Login Successful if both match, else Invalid Credentials.",
+          "example": {
+            "input": "admin\npython123",
+            "output": "Login Successful"
+          },
+          "starterCode": "username = input()\npassword = input()\n# check login\n",
+          "tests": [
+            {
+              "stdin": "admin\npython123",
+              "expectedStdout": "Login Successful",
+              "hidden": false
+            },
+            {
+              "stdin": "admin\nwrong",
+              "expectedStdout": "Invalid Credentials",
+              "hidden": true
+            },
+            {
+              "stdin": "guest\npython123",
+              "expectedStdout": "Invalid Credentials",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Both must match, so join with and.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "username = input()\npassword = input()\nif username == \"admin\" and password == \"python123\":\n    print(\"Login Successful\")\nelse:\n    print(\"Invalid Credentials\")",
+          "explanation": "and ensures a correct username with wrong password still fails."
+        },
+        {
+          "id": "conditions-8",
+          "topic": "conditions",
+          "title": "Electricity bill by units",
+          "type": "code",
+          "statement": "Take units used. Rate: up to 100 units Rs 5/unit, up to 200 units Rs 7/unit, above 200 Rs 10/unit (one flat rate for all units). Print: Bill: <amount>",
+          "example": {
+            "input": "80",
+            "output": "Bill: 400"
+          },
+          "starterCode": "units = int(input())\n# calculate bill\n",
+          "tests": [
+            {
+              "stdin": "80",
+              "expectedStdout": "Bill: 400",
+              "hidden": false
+            },
+            {
+              "stdin": "150",
+              "expectedStdout": "Bill: 1050",
+              "hidden": true
+            },
+            {
+              "stdin": "250",
+              "expectedStdout": "Bill: 2500",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "First decide the rate with conditions, then multiply.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "units = int(input())\nif units <= 100:\n    rate = 5\nelif units <= 200:\n    rate = 7\nelse:\n    rate = 10\nprint(\"Bill:\", units * rate)",
+          "explanation": "Choosing rate first keeps the calculation in one place."
+        },
+        {
+          "id": "conditions-9",
+          "topic": "conditions",
+          "title": "Movie ticket price by age",
+          "type": "code",
+          "statement": "Take age. Ticket price: below 12 → 100, 12 to 59 → 200, 60 and above → 150. Print: Price: <price>",
+          "example": {
+            "input": "10",
+            "output": "Price: 100"
+          },
+          "starterCode": "age = int(input())\n# print ticket price\n",
+          "tests": [
+            {
+              "stdin": "10",
+              "expectedStdout": "Price: 100",
+              "hidden": false
+            },
+            {
+              "stdin": "30",
+              "expectedStdout": "Price: 200",
+              "hidden": true
+            },
+            {
+              "stdin": "65",
+              "expectedStdout": "Price: 150",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Check youngest first, then adults, else senior citizens.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "age = int(input())\nif age < 12:\n    price = 100\nelif age < 60:\n    price = 200\nelse:\n    price = 150\nprint(\"Price:\", price)",
+          "explanation": "elif age < 60 automatically means 12–59 because under-12 already matched above."
+        },
+        {
+          "id": "conditions-10",
+          "topic": "conditions",
+          "title": "Mini task: ATM withdrawal conditions",
+          "type": "mini-task",
+          "statement": "Take balance and amount. If amount > balance print Insufficient Balance. Else if amount is not a multiple of 100 print Enter amount in multiples of 100. Else print Withdrawal Successful and Remaining Balance: <balance - amount> on the next line.",
+          "example": {
+            "input": "5000\n2000",
+            "output": "Withdrawal Successful\nRemaining Balance: 3000"
+          },
+          "starterCode": "balance = int(input())\namount = int(input())\n# ATM logic here\n",
+          "tests": [
+            {
+              "stdin": "5000\n2000",
+              "expectedStdout": "Withdrawal Successful\nRemaining Balance: 3000",
+              "hidden": false
+            },
+            {
+              "stdin": "1000\n2000",
+              "expectedStdout": "Insufficient Balance",
+              "hidden": true
+            },
+            {
+              "stdin": "5000\n250",
+              "expectedStdout": "Enter amount in multiples of 100",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Check balance first, then the multiple-of-100 rule, else allow withdrawal.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "balance = int(input())\namount = int(input())\nif amount > balance:\n    print(\"Insufficient Balance\")\nelif amount % 100 != 0:\n    print(\"Enter amount in multiples of 100\")\nelse:\n    print(\"Withdrawal Successful\")\n    print(\"Remaining Balance:\", balance - amount)",
+          "explanation": "Real ATM logic is just ordered conditions: balance, denomination, then success."
+        }
+      ]
+    },
+    {
+      "id": "loops",
+      "order": 5,
+      "title": "Loops — for & while",
+      "tagline": "Repeat work without repeating code",
+      "status": "playable",
+      "doc": {
+        "meaning": "Loops repeat code. for loop runs a fixed number of times using range(). while loop runs until a condition becomes False. break stops a loop early; continue skips to the next round.",
+        "syntax": "for i in range(1, 6):\n    print(i)        # 1 2 3 4 5\n\ncount = 0\nwhile count < 3:\n    print(count)\n    count += 1",
+        "examples": [
+          {
+            "title": "range",
+            "code": "for i in range(5):\n    print(i)",
+            "output": "0\n1\n2\n3\n4"
+          },
+          {
+            "title": "While",
+            "code": "n = 3\nwhile n > 0:\n    print(n)\n    n -= 1",
+            "output": "3\n2\n1"
+          }
+        ],
+        "mistakes": [
+          "range(5) gives 0–4, not 1–5. Use range(1, 6) for 1–5.",
+          "Forgetting to update the while variable → infinite loop.",
+          "Indenting wrongly so print runs only once after the loop."
+        ],
+        "revision": [
+          "for i in range(start, stop): stop is not included.",
+          "while runs while condition is True.",
+          "Always update the while variable inside.",
+          "break = exit loop, continue = skip this round.",
+          "Loops + a total variable = sum, count, factorial."
+        ]
+      },
+      "questions": [
+        {
+          "id": "loops-1",
+          "topic": "loops",
+          "title": "Print numbers 1 to 10",
+          "type": "code",
+          "statement": "Print numbers from 1 to 10, each on a new line. No input.",
+          "example": {
+            "input": "",
+            "output": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10"
+          },
+          "starterCode": "# print 1 to 10\n",
+          "tests": [
+            {
+              "stdin": "",
+              "expectedStdout": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10",
+              "hidden": false
+            },
+            {
+              "stdin": "",
+              "expectedStdout": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "range(1, 11) gives 1 to 10 because the stop value is excluded.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "for i in range(1, 11):\n    print(i)",
+          "explanation": "range(start, stop) excludes stop, so use 11 to include 10."
+        },
+        {
+          "id": "loops-2",
+          "topic": "loops",
+          "title": "Print even numbers up to 50",
+          "type": "code",
+          "statement": "Print even numbers from 2 to 50, each on a new line. No input.",
+          "example": {
+            "input": "",
+            "output": "2\n4\n6\n8\n10\n12\n14\n16\n18\n20\n22\n24\n26\n28\n30\n32\n34\n36\n38\n40\n42\n44\n46\n48\n50"
+          },
+          "starterCode": "# print even numbers up to 50\n",
+          "tests": [
+            {
+              "stdin": "",
+              "expectedStdout": "2\n4\n6\n8\n10\n12\n14\n16\n18\n20\n22\n24\n26\n28\n30\n32\n34\n36\n38\n40\n42\n44\n46\n48\n50",
+              "hidden": false
+            },
+            {
+              "stdin": "",
+              "expectedStdout": "2\n4\n6\n8\n10\n12\n14\n16\n18\n20\n22\n24\n26\n28\n30\n32\n34\n36\n38\n40\n42\n44\n46\n48\n50",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "range has a third value: step. range(2, 51, 2) jumps by 2.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "for i in range(2, 51, 2):\n    print(i)",
+          "explanation": "Step 2 from 2 visits only even numbers."
+        },
+        {
+          "id": "loops-3",
+          "topic": "loops",
+          "title": "Sum of numbers 1 to N",
+          "type": "code",
+          "statement": "Take N. Print: Sum: <1 + 2 + ... + N>",
+          "example": {
+            "input": "10",
+            "output": "Sum: 55"
+          },
+          "starterCode": "n = int(input())\ntotal = 0\n# add numbers 1 to n\n",
+          "tests": [
+            {
+              "stdin": "10",
+              "expectedStdout": "Sum: 55",
+              "hidden": false
+            },
+            {
+              "stdin": "5",
+              "expectedStdout": "Sum: 15",
+              "hidden": true
+            },
+            {
+              "stdin": "1",
+              "expectedStdout": "Sum: 1",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Keep a total variable and add each number into it.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "n = int(input())\ntotal = 0\nfor i in range(1, n + 1):\n    total += i\nprint(\"Sum:\", total)",
+          "explanation": "The accumulator pattern: start total at 0, add every i."
+        },
+        {
+          "id": "loops-4",
+          "topic": "loops",
+          "title": "Multiplication table",
+          "type": "code",
+          "statement": "Take n. Print its table from 1 to 10 like: 5 x 1 = 5",
+          "example": {
+            "input": "5",
+            "output": "5 x 1 = 5\n5 x 2 = 10\n5 x 3 = 15\n5 x 4 = 20\n5 x 5 = 25\n5 x 6 = 30\n5 x 7 = 35\n5 x 8 = 40\n5 x 9 = 45\n5 x 10 = 50"
+          },
+          "starterCode": "n = int(input())\n# print table\n",
+          "tests": [
+            {
+              "stdin": "5",
+              "expectedStdout": "5 x 1 = 5\n5 x 2 = 10\n5 x 3 = 15\n5 x 4 = 20\n5 x 5 = 25\n5 x 6 = 30\n5 x 7 = 35\n5 x 8 = 40\n5 x 9 = 45\n5 x 10 = 50",
+              "hidden": false
+            },
+            {
+              "stdin": "3",
+              "expectedStdout": "3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15\n3 x 6 = 18\n3 x 7 = 21\n3 x 8 = 24\n3 x 9 = 27\n3 x 10 = 30",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Loop i from 1 to 10 and print n, x, i, =, n*i.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "n = int(input())\nfor i in range(1, 11):\n    print(n, \"x\", i, \"=\", n * i)",
+          "explanation": "One loop line prints each row of the table."
+        },
+        {
+          "id": "loops-5",
+          "topic": "loops",
+          "title": "Factorial of a number",
+          "type": "code",
+          "statement": "Take n. Print: Factorial: <n!> where n! = 1×2×...×n. Factorial of 0 is 1.",
+          "example": {
+            "input": "5",
+            "output": "Factorial: 120"
+          },
+          "starterCode": "n = int(input())\nresult = 1\n# multiply 1 to n\n",
+          "tests": [
+            {
+              "stdin": "5",
+              "expectedStdout": "Factorial: 120",
+              "hidden": false
+            },
+            {
+              "stdin": "0",
+              "expectedStdout": "Factorial: 1",
+              "hidden": true
+            },
+            {
+              "stdin": "4",
+              "expectedStdout": "Factorial: 24",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Start result at 1 (not 0) and multiply every number into it.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "n = int(input())\nresult = 1\nfor i in range(1, n + 1):\n    result *= i\nprint(\"Factorial:\", result)",
+          "explanation": "Starting at 1 makes 0! correctly stay 1 and multiplication work."
+        },
+        {
+          "id": "loops-6",
+          "topic": "loops",
+          "title": "Count digits in a number",
+          "type": "code",
+          "statement": "Take an integer (can be negative or zero). Print: Digits: <count>",
+          "example": {
+            "input": "12345",
+            "output": "Digits: 5"
+          },
+          "starterCode": "n = int(input())\n# count digits\n",
+          "tests": [
+            {
+              "stdin": "12345",
+              "expectedStdout": "Digits: 5",
+              "hidden": false
+            },
+            {
+              "stdin": "0",
+              "expectedStdout": "Digits: 1",
+              "hidden": true
+            },
+            {
+              "stdin": "-987",
+              "expectedStdout": "Digits: 3",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Repeatedly remove the last digit with //= 10 and count rounds. Handle 0 separately.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "n = abs(int(input()))\nif n == 0:\n    count = 1\nelse:\n    count = 0\n    while n > 0:\n        count += 1\n        n //= 10\nprint(\"Digits:\", count)",
+          "explanation": "Each //= 10 removes one digit. Zero is a special case with 1 digit."
+        },
+        {
+          "id": "loops-7",
+          "topic": "loops",
+          "title": "Reverse a number",
+          "type": "code",
+          "statement": "Take a positive integer. Print its reverse as a number, like 1234 → 4321. (1200 → 21)",
+          "example": {
+            "input": "1234",
+            "output": "4321"
+          },
+          "starterCode": "n = int(input())\n# reverse the number\n",
+          "tests": [
+            {
+              "stdin": "1234",
+              "expectedStdout": "4321",
+              "hidden": false
+            },
+            {
+              "stdin": "1200",
+              "expectedStdout": "21",
+              "hidden": true
+            },
+            {
+              "stdin": "7",
+              "expectedStdout": "7",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Take last digit with % 10, attach it to reverse with reverse * 10 + digit.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "n = int(input())\nreverse = 0\nwhile n > 0:\n    digit = n % 10\n    reverse = reverse * 10 + digit\n    n //= 10\nprint(reverse)",
+          "explanation": "Building reverse digit by digit is the classic number loop pattern."
+        },
+        {
+          "id": "loops-8",
+          "topic": "loops",
+          "title": "Print star triangle pattern",
+          "type": "code",
+          "statement": "Take rows. Print a triangle: row 1 has 1 star, row 2 has 2 stars, and so on.",
+          "example": {
+            "input": "4",
+            "output": "*\n**\n***\n****"
+          },
+          "starterCode": "rows = int(input())\n# print triangle\n",
+          "tests": [
+            {
+              "stdin": "4",
+              "expectedStdout": "*\n**\n***\n****",
+              "hidden": false
+            },
+            {
+              "stdin": "3",
+              "expectedStdout": "*\n**\n***",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "\"*\" * i repeats the star i times.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "rows = int(input())\nfor i in range(1, rows + 1):\n    print(\"*\" * i)",
+          "explanation": "String multiplication makes each row without an inner loop."
+        },
+        {
+          "id": "loops-9",
+          "topic": "loops",
+          "title": "Predict break and continue output",
+          "type": "predict",
+          "statement": "Read the code carefully. Do not run it in your head too fast — go line by line. Type the exact output, one line per print().",
+          "example": {
+            "input": "",
+            "output": "1\n2\n4\n5"
+          },
+          "starterCode": "for i in range(1, 8):\n    if i == 3:\n        continue\n    if i == 6:\n        break\n    print(i)",
+          "tests": [
+            {
+              "stdin": "",
+              "expectedStdout": "1\n2\n4\n5",
+              "hidden": false
+            },
+            {
+              "stdin": "",
+              "expectedStdout": "1\n2\n4\n5",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "continue skips 3; break stops the loop at 6.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "for i in range(1, 8):\n    if i == 3:\n        continue\n    if i == 6:\n        break\n    print(i)",
+          "explanation": "i goes 1,2 printed; 3 skipped by continue; 4,5 printed; 6 triggers break so 7 never comes.",
+          "snippet": "for i in range(1, 8):\n    if i == 3:\n        continue\n    if i == 6:\n        break\n    print(i)",
+          "expectedAnswer": "1\n2\n4\n5"
+        },
+        {
+          "id": "loops-10",
+          "topic": "loops",
+          "title": "Mini task: Password attempts, maximum 3 tries",
+          "type": "mini-task",
+          "statement": "Correct password is python123. Read attempts one per line, maximum 3. If any attempt is correct print Access Granted and stop. If all 3 are wrong print Account Locked.",
+          "example": {
+            "input": "wrong\npython123",
+            "output": "Access Granted"
+          },
+          "starterCode": "correct = \"python123\"\n# allow maximum 3 attempts\n",
+          "tests": [
+            {
+              "stdin": "wrong\npython123",
+              "expectedStdout": "Access Granted",
+              "hidden": false
+            },
+            {
+              "stdin": "a\nb\nc",
+              "expectedStdout": "Account Locked",
+              "hidden": true
+            },
+            {
+              "stdin": "python123",
+              "expectedStdout": "Access Granted",
+              "hidden": true
+            }
+          ],
+          "hints": [
+            "Loop 3 times, break on success. The loop's else runs only if break never happened.",
+            "Write the code step by step: first take input, then calculate, then print exactly in the asked format.",
+            "Check your output format carefully — labels, spaces and capital letters must match the example."
+          ],
+          "solution": "correct = \"python123\"\nfor attempt in range(3):\n    password = input()\n    if password == correct:\n        print(\"Access Granted\")\n        break\nelse:\n    print(\"Account Locked\")",
+          "explanation": "for-else is perfect here: else means all attempts failed."
+        }
+      ]
+    },
+    {
+      "id": "strings",
+      "order": 6,
+      "title": "Strings",
+      "tagline": "Text slicing, methods and searching",
+      "status": "coming-soon",
+      "doc": null,
+      "questions": []
+    },
+    {
+      "id": "lists",
+      "order": 7,
+      "title": "Lists",
+      "tagline": "Ordered collections you can change",
+      "status": "coming-soon",
+      "doc": null,
+      "questions": []
+    },
+    {
+      "id": "tuples-sets",
+      "order": 8,
+      "title": "Tuples & Sets",
+      "tagline": "Fixed data and unique values",
+      "status": "coming-soon",
+      "doc": null,
+      "questions": []
+    },
+    {
+      "id": "dictionaries",
+      "order": 9,
+      "title": "Dictionaries",
+      "tagline": "Key-value data like a phone book",
+      "status": "coming-soon",
+      "doc": null,
+      "questions": []
+    },
+    {
+      "id": "functions",
+      "order": 10,
+      "title": "Functions",
+      "tagline": "Reusable blocks of code",
+      "status": "coming-soon",
+      "doc": null,
+      "questions": []
+    },
+    {
+      "id": "comprehensions",
+      "order": 11,
+      "title": "Comprehensions & Built-in Functions",
+      "tagline": "Short, smart one-liners",
+      "status": "coming-soon",
+      "doc": null,
+      "questions": []
+    },
+    {
+      "id": "file-handling",
+      "order": 12,
+      "title": "File Handling",
+      "tagline": "Read and write files",
+      "status": "coming-soon",
+      "doc": null,
+      "questions": []
+    },
+    {
+      "id": "exceptions",
+      "order": 13,
+      "title": "Exception Handling",
+      "tagline": "Handle errors safely",
+      "status": "coming-soon",
+      "doc": null,
+      "questions": []
+    },
+    {
+      "id": "modules",
+      "order": 14,
+      "title": "Modules, Date & Random",
+      "tagline": "Use ready-made Python tools",
+      "status": "coming-soon",
+      "doc": null,
+      "questions": []
+    },
+    {
+      "id": "oop",
+      "order": 15,
+      "title": "OOP Basics",
+      "tagline": "Classes and objects",
+      "status": "coming-soon",
+      "doc": null,
+      "questions": []
+    }
+  ]
+}

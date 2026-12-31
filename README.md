@@ -16,6 +16,53 @@ For every topic, a learner gets:
 4. Visible + hidden **test cases**, progressive hints, solution after the first attempt, and an explanation
 5. **Confidence score** per topic, saved progress, and revision of weak topics
 
+## Run it locally (VS Code / Cursor)
+
+No build step and no npm install needed — it is plain HTML/CSS/JS.
+
+1. Open this folder in **VS Code** or **Cursor** (`File → Open Folder`).
+2. Open a terminal in the editor (`` Ctrl + ` ``) and run:
+
+   ```bash
+   python -m http.server 8000
+   ```
+
+   On some systems the command is `python3 -m http.server 8000`.
+3. Open **http://localhost:8000** in your browser.
+
+Alternatively, install the **Live Server** extension in VS Code/Cursor, right-click
+`index.html`, and choose **Open with Live Server**.
+
+Notes:
+
+- An internet connection is needed the first time you press **Run**, because the
+  Python engine (Pyodide) loads from a CDN. After that it is cached by the browser.
+- Progress and confidence are saved in your browser's localStorage.
+- Do not open `index.html` directly as a file (`file://...`) — browsers block
+  loading `data/curriculum.json` that way. Always use the local server above.
+
+### Project structure
+
+```text
+index.html               Page shell
+styles.css               All styling (mobile responsive, dark editor)
+app.js                   Roadmap, docs, editor, Run/Submit, progress
+pyodide-worker.js        Runs Python safely in the browser (Web Worker)
+data/curriculum.json     15 topics; first 5 playable with 50 questions
+scripts/verify_questions.py  Checks every solution against its test cases
+docs/curriculum.md       Full 150-question curriculum
+docs/architecture.md     Production architecture plan
+```
+
+### Verify the questions
+
+```bash
+python scripts/verify_questions.py
+```
+
+This runs every solution against its test cases and checks predict-output
+answers. Expected output ends with `ALL PASS: 50/50 questions verified`.
+
 ## Current status
 
 MVP is built and being tested:
