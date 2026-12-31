@@ -60,6 +60,8 @@ scripts/verify_questions.py  Checks every solution against its test cases
 docs/curriculum.md       Full 150-question curriculum
 docs/architecture.md     Production architecture plan
 docs/auth-setup.md       Supabase Auth, email + password login
+docs/test-cases.md       138 test cases, UX audit, performance + load results
+scripts/load_test.py     Concurrent-user load test (stdlib only)
 ```
 
 ### Sign up and login
@@ -73,14 +75,23 @@ Reading stays open without an account. **Run** and **Submit** need sign up.
 
 Learners sign up with email + password, then log in later with the same email and password. Progress is stored in PostgreSQL for that account.
 
-### Verify the questions
+### Testing
+
+Full test plan (138 cases: UX, auth, compiler, performance, load/load-balancer),
+measured results and the user-friendliness audit are in
+[docs/test-cases.md](docs/test-cases.md).
 
 ```bash
-python scripts/verify_questions.py
+python scripts/verify_questions.py   # all 150 solutions vs test cases
+python -m http.server 8000           # terminal 1
+python scripts/load_test.py          # terminal 2: 50/100/200 concurrent users
 ```
 
-This runs every solution against its test cases and checks predict-output
-answers. Expected output ends with `ALL PASS: 150/150 questions verified`.
+`verify_questions.py` expected output ends with
+`ALL PASS: 150/150 questions verified`. The load test is stdlib-only and can
+also target the deployed site: `python scripts/load_test.py --url https://...`.
+Note: the Python compiler (Pyodide) runs in each student's browser, so there
+is no server compile load; production load balancing is the CDN edge layer.
 
 ## Current status
 

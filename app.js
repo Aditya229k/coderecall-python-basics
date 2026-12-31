@@ -205,6 +205,12 @@ function ensureEngine() {
   return new Promise((resolve, reject) => readyWaiters.push({ resolve, reject }));
 }
 
+function warmEngineWhenIdle() {
+  const warm = () => ensureEngine().catch(() => {});
+  if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 2500 });
+  else setTimeout(warm, 1200);
+}
+
 async function runPython(code, stdin) {
   await ensureEngine();
   const id = ++runSeq;
@@ -215,6 +221,9 @@ async function runPython(code, stdin) {
       if (worker) worker.terminate();
       engineState = "idle";
       setEngineStatus("Python engine: restarting after timeout…");
+      // Restart in the background now, so the next Run does not pay the
+      // full Pyodide load again.
+      ensureEngine().catch(() => {});
       resolve({
         stdout: "",
         error: "Time limit exceeded (8 seconds). Your code may have an infinite loop — check that your while loop variable changes.",
@@ -259,7 +268,8 @@ function renderHome() {
         <span>3. Get your confidence back</span>
       </div>
       ${next
-        ? `<a class="btn btn-light" href="#/question/${next.id}">${solved ? "Continue" : "Start"} practice →</a>`
+        ? `<a class="btn btn-light" href="#/question/${next.id}">${solved ? "Continue" : "Start"} practice →</a>
+           <span class="small" style="opacity:.85;margin-left:10px">Reading is free · Run/Submit needs a free account</span>`
         : `<span class="btn btn-light">All ${questions.length} questions solved 🎉</span>`}
     </section>
 
@@ -448,14 +458,14 @@ function renderQuestion(questionId) {
           <label class="field-label" for="stdin">Input (stdin) — one value per line</label>
           <textarea id="stdin" class="stdin-box" spellcheck="false">${esc(q.example.input)}</textarea>`}
         <div class="actions">
-          ${isPredict ? "" : `<button class="btn btn-ghost" id="run-btn">▶ Run</button>`}
+          ${isPredict ? "" : `<button class="btn btn-ghost" id="run-btn" title="Shortcut: Ctrl + Enter">▶ Run</button>`}
           <button class="btn btn-green" id="submit-btn">Submit</button>
           ${isPredict ? "" : `<button class="btn btn-ghost btn-small" id="reset-code">Reset code</button>`}
           <button class="btn btn-ghost btn-small" id="retry-engine" style="display:none">Retry Python engine</button>
         </div>
         ${isLoggedIn() ? "" : authGateHtml()}
-        <div id="verdict-area"></div>
-        <div id="output-area"></div>
+        <div id="verdict-area" aria-live="polite"></div>
+        <div id="output-area" aria-live="polite"></div>
       </section>
     </div>
 
@@ -466,6 +476,7 @@ function renderQuestion(questionId) {
               : `<a class="btn btn-small" href="#/topic/${topic.id}">Finish topic ✓</a>`}
     </div>`;
   window.scrollTo(0, 0);
+  if (!isPredict) ensureEngine().catch(() => {}); // warm compiler while reading
   if (!isLoggedIn()) rememberReturnHash();
 
   /* ----- wiring ----- */
@@ -491,7 +502,11 @@ function renderQuestion(questionId) {
     editor.addEventListener("input", () => { syncLines(); saveDraft(); });
     editor.addEventListener("scroll", () => { lineNumbers.scrollTop = editor.scrollTop; });
     editor.addEventListener("keydown", (e) => {
-      if (e.key === "Tab") {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        const btn = document.getElementById("run-btn");
+        if (btn && !btn.disabled) btn.click();
+      } else if (e.key === "Tab") {
         e.preventDefault();
         const { selectionStart: s, selectionEnd: en } = editor;
         editor.setRangeText("    ", s, en, "end");
@@ -549,13 +564,21 @@ function renderQuestion(questionId) {
   }
 
   const runBtn = document.getElementById("run-btn");
+  const submitBtnEl = document.getElementById("submit-btn");
+  let busy = false;
+  function setBusy(value) {
+    busy = value;
+    if (runBtn) runBtn.disabled = value;
+    if (submitBtnEl) submitBtnEl.disabled = value;
+  }
   if (runBtn) {
     runBtn.addEventListener("click", async () => {
       if (!requirePracticeLogin()) {
         verdictArea.innerHTML = authGateHtml();
         return;
       }
-      runBtn.disabled = true;
+      if (busy) return;
+      setBusy(true);
       outputArea.innerHTML = `<div class="output-box">${engineState === "ready"
         ? "Running…" : "Loading Python engine… first load takes a few seconds."}</div>`;
       try {
@@ -567,7 +590,7 @@ function renderQuestion(questionId) {
       } catch (err) {
         showEngineProblem(err.message);
       } finally {
-        runBtn.disabled = false;
+        setBusy(false);
       }
     });
   }
@@ -577,12 +600,15 @@ function renderQuestion(questionId) {
       verdictArea.innerHTML = authGateHtml();
       return;
     }
+    if (busy) return;
     const submitBtn = e.currentTarget;
-    submitBtn.disabled = true;
+    setBusy(true);
     progress.attempts[q.id] = (progress.attempts[q.id] || 0) + 1;
     saveProgress();
     verdictArea.innerHTML = "";
-    outputArea.innerHTML = `<div class="output-box">Checking…</div>`;
+    outputArea.innerHTML = `<div class="output-box">${!isPredict && engineState !== "ready"
+      ? "Loading Python engine… first load takes a few seconds, then tests run."
+      : "Checking your tests…"}</div>`;
 
     try {
       let results = [];
@@ -649,7 +675,7 @@ function renderQuestion(questionId) {
       outputArea.innerHTML = "";
       showEngineProblem(err.message);
     } finally {
-      submitBtn.disabled = false;
+      setBusy(false);
     }
   });
 }
@@ -674,6 +700,9 @@ async function boot() {
   const res = await fetch("data/curriculum.json");
   if (!res.ok) throw new Error("Could not load data/curriculum.json");
   curriculum = await res.json();
+  progress = readStoredProgress(STORAGE_KEY);
+  route(); // show the roadmap immediately; auth loads in the background
+  warmEngineWhenIdle();
   try {
     await initAuth();
   } catch (err) {
@@ -689,8 +718,6 @@ async function boot() {
     route();
   });
   route();
-  // Warm up the Python engine in the background so first Run is fast.
-  ensureEngine().catch(() => { /* status bar already explains; retry on question page */ });
 }
 
 boot().catch((err) => {

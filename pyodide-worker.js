@@ -15,47 +15,48 @@ async function loadEngine() {
     loading = (async () => {
       importScripts(PYODIDE_URL + "pyodide.js");
       pyodide = await loadPyodide({ indexURL: PYODIDE_URL });
+      pyodide.runPython(RUNNER); // define _coderecall_run once, reuse every run
       return pyodide;
     })();
   }
   return loading;
 }
 
-// Wrapper executed for every run. input() is served from the provided stdin
-// lines (prompts are not printed, matching how judges feed input), stdout is
-// captured, and errors are reported as a friendly one-line message.
-const WRAPPER = `
+// Runner defined ONCE when the engine loads, then called for every run
+// (faster warm runs than re-parsing a wrapper each time). input() is served
+// from the provided stdin lines (prompts are not printed, matching how
+// judges feed input), stdout is captured, and errors are reported as a
+// friendly one-line message.
+const RUNNER = `
 import sys, io, json, traceback
 
-_lines = USER_STDIN.splitlines()
-_index = [0]
-
-def _fake_input(prompt=""):
-    if _index[0] >= len(_lines):
-        raise EOFError("No more input. Add the needed lines in the Input box.")
-    value = _lines[_index[0]]
-    _index[0] += 1
-    return value
-
-_out = io.StringIO()
-_old_stdout = sys.stdout
-sys.stdout = _out
-_error = ""
-try:
-    exec(compile(USER_CODE, "<your code>", "exec"),
-         {"__name__": "__main__", "input": _fake_input})
-except BaseException as exc:
-    if isinstance(exc, SyntaxError):
-        _error = f"SyntaxError: {exc.msg} (line {exc.lineno})"
-    else:
-        _tb = [f for f in traceback.extract_tb(exc.__traceback__)
-               if f.filename == "<your code>"]
-        _line = _tb[-1].lineno if _tb else "?"
-        _error = f"{type(exc).__name__}: {exc} (line {_line})"
-finally:
-    sys.stdout = _old_stdout
-
-RESULT_JSON = json.dumps({"stdout": _out.getvalue(), "error": _error})
+def _coderecall_run(user_code, user_stdin):
+    lines = user_stdin.splitlines()
+    index = [0]
+    def fake_input(prompt=""):
+        if index[0] >= len(lines):
+            raise EOFError("No more input. Add the needed lines in the Input box.")
+        value = lines[index[0]]
+        index[0] += 1
+        return value
+    out = io.StringIO()
+    old_stdout = sys.stdout
+    sys.stdout = out
+    error = ""
+    try:
+        exec(compile(user_code, "<your code>", "exec"),
+             {"__name__": "__main__", "input": fake_input})
+    except BaseException as exc:
+        if isinstance(exc, SyntaxError):
+            error = f"SyntaxError: {exc.msg} (line {exc.lineno})"
+        else:
+            tb = [f for f in traceback.extract_tb(exc.__traceback__)
+                  if f.filename == "<your code>"]
+            line = tb[-1].lineno if tb else "?"
+            error = f"{type(exc).__name__}: {exc} (line {line})"
+    finally:
+        sys.stdout = old_stdout
+    return json.dumps({"stdout": out.getvalue(), "error": error})
 `;
 
 self.onmessage = async (event) => {
@@ -78,10 +79,8 @@ self.onmessage = async (event) => {
   if (msg.type === "run") {
     try {
       const py = await loadEngine();
-      py.globals.set("USER_CODE", msg.code);
-      py.globals.set("USER_STDIN", msg.stdin || "");
-      py.runPython(WRAPPER);
-      const result = JSON.parse(py.globals.get("RESULT_JSON"));
+      const run = py.globals.get("_coderecall_run");
+      const result = JSON.parse(run(msg.code, msg.stdin || ""));
       self.postMessage({ type: "result", id: msg.id, stdout: result.stdout, error: result.error });
     } catch (err) {
       self.postMessage({

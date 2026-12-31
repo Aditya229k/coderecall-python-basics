@@ -108,6 +108,8 @@ function bindAuthForm(mode) {
       setStatus("Password must be at least 6 characters.", "error");
       return;
     }
+    const submitBtn = event.target.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
     try {
       if (isSignup) {
         const fullName = document.getElementById("full-name").value.trim();
@@ -131,6 +133,8 @@ function bindAuthForm(mode) {
       afterAuthSuccess();
     } catch (err) {
       setStatus(err.message, "error");
+    } finally {
+      submitBtn.disabled = false;
     }
   });
 
@@ -171,7 +175,7 @@ export function renderAuthPage(mode) {
         ${setupNotice()}
         <form id="auth-form" class="auth-form">
           ${isSignup ? `
-          <label class="field-label" for="full-name">Your name</label>
+          <label class="field-label" for="full-name">Your name <span class="muted">(optional)</span></label>
           <input id="full-name" class="auth-input" type="text" autocomplete="name"
             placeholder="Your name" />` : ""}
           <label class="field-label" for="email">Email</label>
@@ -186,7 +190,7 @@ export function renderAuthPage(mode) {
         <p class="auth-switch">
           <button type="button" class="btn btn-ghost btn-small" id="forgot-password">Forgot password?</button>
         </p>`}
-        <p id="auth-status" class="auth-status"></p>
+        <p id="auth-status" class="auth-status" role="status" aria-live="polite"></p>
         <p class="auth-switch">
           ${isSignup
             ? `Already have an account? <a href="#/login">Log in</a>`

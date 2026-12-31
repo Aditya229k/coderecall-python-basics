@@ -62,7 +62,7 @@ export function saveUserProgress(userId, progress) {
       });
       if (error) console.warn("Could not save progress:", error.message);
       resolve();
-    }, 250);
+    }, 1200);
   });
 }
 
