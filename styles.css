@@ -247,6 +247,10 @@ pre.code {
 }
 .auth-input:focus { outline: 2px solid #c7d2fe; border-color: var(--accent); }
 .otp-panel { margin-top: 16px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.password-field { position: relative; }
+.password-field .auth-input { width: 100%; padding-right: 44px; box-sizing: border-box; }
+.eye-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--muted, #64748b); display: flex; align-items: center; padding: 6px; border-radius: 8px; }
+.eye-toggle:hover { color: var(--accent, #4f46e5); }
 .otp-input { letter-spacing: 0.28em; font-weight: 800; text-align: center; font-size: 1.2rem; }
 .auth-status { min-height: 1.4em; margin: 12px 0 0; font-weight: 600; }
 .auth-status.error { color: var(--red); }

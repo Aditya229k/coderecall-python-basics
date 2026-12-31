@@ -23,6 +23,36 @@ function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
+
+const EYE_OPEN = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+const EYE_CLOSED = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
+
+function passwordField(id, label, autocomplete, placeholder) {
+  return `
+          <label class="field-label" for="${id}">${label}</label>
+          <div class="password-field">
+            <input id="${id}" class="auth-input" type="password"
+              autocomplete="${autocomplete}" placeholder="${placeholder}" required />
+            <button type="button" class="eye-toggle" data-target="${id}"
+              aria-label="Show ${label.toLowerCase()}" aria-pressed="false">${EYE_OPEN}</button>
+          </div>`;
+}
+
+function bindEyeToggles() {
+  document.querySelectorAll(".eye-toggle").forEach((button) => {
+    button.addEventListener("click", () => {
+      const input = document.getElementById(button.dataset.target);
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.innerHTML = show ? EYE_CLOSED : EYE_OPEN;
+      button.setAttribute("aria-pressed", String(show));
+      button.setAttribute("aria-label",
+        `${show ? "Hide" : "Show"} ${button.dataset.target === "confirm-password" ? "confirm password" : "password"}`);
+      input.focus();
+    });
+  });
+}
+
 function setupNotice() {
   if (isAuthConfigured()) return "";
   return `
@@ -147,14 +177,9 @@ export function renderAuthPage(mode) {
           <label class="field-label" for="email">Email</label>
           <input id="email" class="auth-input" type="email" autocomplete="email"
             placeholder="you@gmail.com" required />
-          <label class="field-label" for="password">Password</label>
-          <input id="password" class="auth-input" type="password"
-            autocomplete="${isSignup ? "new-password" : "current-password"}"
-            placeholder="At least 6 characters" required />
+          ${passwordField("password", "Password", isSignup ? "new-password" : "current-password", "At least 6 characters")}
           ${isSignup ? `
-          <label class="field-label" for="confirm-password">Confirm password</label>
-          <input id="confirm-password" class="auth-input" type="password"
-            autocomplete="new-password" placeholder="Type the same password" required />` : ""}
+          ${passwordField("confirm-password", "Confirm password", "new-password", "Type the same password")}` : ""}
           <button class="btn" type="submit">${isSignup ? "Create account" : "Log in"}</button>
         </form>
         ${isSignup ? "" : `
@@ -172,6 +197,7 @@ export function renderAuthPage(mode) {
       </div>
     </section>`;
   bindAuthForm(mode);
+  bindEyeToggles();
   window.scrollTo(0, 0);
 }
 
