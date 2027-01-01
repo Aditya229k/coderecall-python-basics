@@ -11,7 +11,7 @@ const state = {
   calls: [],
   authCallback: null,
 };
-state.session = { user: state.user };
+state.session = process.env.FAKE_GUEST === "1" ? null : { user: state.user };
 globalThis.__fakeDb = state;
 
 function tableApi(table) {
@@ -42,18 +42,28 @@ const client = {
   auth: {
     async getSession() { return { data: { session: state.session } }; },
     onAuthStateChange(cb) { state.authCallback = cb; },
-    async signUp({ email }) {
+    async signUp({ email, options }) {
+      state.calls.push({ op: "signUp", email });
       if (email === "taken@example.com") return { data: {}, error: { message: "User already registered" } };
+      if (options && options.data && options.data.full_name) {
+        state.user = { ...state.user, user_metadata: { full_name: options.data.full_name } };
+      }
+      if (email === "confirm@example.com") {
+        return { data: { user: state.user, session: null }, error: null };
+      }
       state.session = { user: state.user };
+      if (state.authCallback) state.authCallback("SIGNED_IN", state.session);
       return { data: { user: state.user, session: state.session }, error: null };
     },
     async signInWithPassword({ email, password }) {
+      state.calls.push({ op: "signIn", email });
       if (password !== "secret1") return { data: {}, error: { message: "Invalid login credentials" } };
       state.session = { user: state.user };
       if (state.authCallback) state.authCallback("SIGNED_IN", state.session);
       return { data: { user: state.user, session: state.session }, error: null };
     },
     async signOut() {
+      state.calls.push({ op: "signOut" });
       state.session = null;
       if (state.authCallback) state.authCallback("SIGNED_OUT", null);
       return { error: null };

@@ -85,7 +85,11 @@ export function updateAuthHeader() {
 }
 
 function afterAuthSuccess() {
-  location.hash = consumeReturnHash();
+  // The auth-change listener may already have consumed the return hash
+  // and navigated; consuming again would bounce the learner home.
+  if (location.hash === "#/login" || location.hash === "#/signup") {
+    location.hash = consumeReturnHash();
+  }
 }
 
 function bindAuthForm(mode) {
@@ -97,8 +101,19 @@ function bindAuthForm(mode) {
     status.className = "auth-status" + (kind ? " " + kind : "");
   }
 
+  let submitting = false;
   document.getElementById("auth-form").addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (submitting) return; // double-click / Enter-key resubmit guard
+    submitting = true;
+    try {
+      await handleAuthSubmit(event);
+    } finally {
+      submitting = false;
+    }
+  });
+
+  async function handleAuthSubmit(event) {
     const email = document.getElementById("email").value.trim().toLowerCase();
     const password = document.getElementById("password").value;
     if (!isValidEmail(email)) {
@@ -137,11 +152,21 @@ function bindAuthForm(mode) {
     } finally {
       submitBtn.disabled = false;
     }
-  });
+  }
 
   const forgot = document.getElementById("forgot-password");
   if (forgot) {
+    let sendingReset = false;
     forgot.addEventListener("click", async () => {
+      if (sendingReset) return;
+      sendingReset = true;
+      try {
+        await handleForgot();
+      } finally {
+        sendingReset = false;
+      }
+    });
+    async function handleForgot() {
       const email = document.getElementById("email").value.trim().toLowerCase();
       if (!isValidEmail(email)) {
         setStatus("First type your email above, then tap Forgot password.", "error");
@@ -154,7 +179,7 @@ function bindAuthForm(mode) {
       } catch (err) {
         setStatus(err.message, "error");
       }
-    });
+    }
   }
 }
 
@@ -214,6 +239,7 @@ export async function renderAccountPage() {
   }
   const user = getUser();
   const profile = await loadProfile(user.id);
+  if (location.hash !== "#/account") return; // navigated away meanwhile
   app.innerHTML = `
     <section class="auth-wrap">
       <div class="auth-card">
@@ -276,8 +302,18 @@ export function renderResetPasswordPage() {
     </div></section>`;
   bindEyeToggles();
   const status = document.getElementById("auth-status");
+  let resetting = false;
   document.getElementById("reset-form").addEventListener("submit", async (event) => {
     event.preventDefault();
+    if (resetting) return;
+    resetting = true;
+    try {
+      await handleReset(event);
+    } finally {
+      resetting = false;
+    }
+  });
+  async function handleReset(event) {
     const password = document.getElementById("password").value;
     const confirm = document.getElementById("confirm-password").value;
     const setStatus = (m, k) => { status.textContent = m; status.className = "auth-status" + (k ? " " + k : ""); };
@@ -294,6 +330,6 @@ export function renderResetPasswordPage() {
     } finally {
       submitBtn.disabled = false;
     }
-  });
+  }
   window.scrollTo(0, 0);
 }

@@ -67,11 +67,14 @@ export async function loadUserProgress(userId) {
 }
 
 let saveTimer = null;
+let saveResolve = null;
 
 export function saveUserProgress(userId, progress) {
   if (!userId) return Promise.resolve();
   clearTimeout(saveTimer);
+  if (saveResolve) saveResolve(); // superseded save: never leave awaiters hanging
   return new Promise((resolve) => {
+    saveResolve = resolve;
     saveTimer = setTimeout(async () => {
       const supabase = await getSupabase();
       if (!supabase) {
@@ -87,6 +90,7 @@ export function saveUserProgress(userId, progress) {
         updated_at: new Date().toISOString(),
       });
       if (error) console.warn("Could not save progress:", error.message);
+      if (saveResolve === resolve) saveResolve = null;
       resolve();
     }, 1200);
   });

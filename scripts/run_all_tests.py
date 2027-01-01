@@ -247,7 +247,7 @@ def node_checks():
                 "js/db/profile-store.js", "js/lib/supabase-client.js",
                 "js/config.example.js", "scripts/dom_tests.mjs",
                 "scripts/fake-supabase.mjs", "scripts/test-loader.mjs",
-                "scripts/worker_tests.mjs"]
+                "scripts/worker_tests.mjs", "scripts/white_box_tests.mjs"]
     bad = []
     for f in js_files:
         proc = run(["node", "--check", f])
@@ -294,6 +294,29 @@ console.log(JSON.stringify({
           and "already has an account" in out.get("dup", "")
           and "wait a minute" in out.get("rate", ""), out)
 
+    # Debounced save: a superseded call must resolve, not hang its awaiter.
+    script3 = r"""
+import { saveUserProgress } from "./js/db/progress-store.js";
+const first = saveUserProgress("u1", { solved: {}, attempts: {}, drafts: {}, hintsUsed: {} });
+const second = saveUserProgress("u1", { solved: { a: true }, attempts: {}, drafts: {}, hintsUsed: {} });
+const winner = await Promise.race([
+  first.then(() => "first-resolved"),
+  new Promise((r) => setTimeout(() => r("first-hung"), 300))]);
+console.log(JSON.stringify({ winner }));
+process.exit(0);
+"""
+    proc = run(["node", "--input-type=module", "-e", script3], timeout=30)
+    out3 = json.loads(proc.stdout) if proc.returncode == 0 and proc.stdout.strip() else {}
+    check("sync: superseded debounced save resolves (no hanging promise)",
+          out3.get("winner") == "first-resolved", out3)
+
+    # Escaping audit: the only backslash escape inside a JS template literal
+    # that builds Python/HTML must be the intentional \\n in the RUNNER.
+    worker_src = read("pyodide-worker.js")
+    check("escaping audit: RUNNER keeps literal \\n, no stray template escapes",
+          '"\\\\n... output truncated' in worker_src
+          and '"\\n... output truncated' not in worker_src.replace('"\\\\n', '""'))
+
 
 def dom_checks():
     proc = run(["node", "--experimental-loader", "./scripts/test-loader.mjs",
@@ -319,10 +342,22 @@ def dom_checks():
           f"{sum(1 for l in lines4 if l['ok'])}/{len(lines4)} passed")
     proc5 = run(["node", "scripts/worker_tests.mjs"], timeout=60)
     lines5 = [json.loads(l) for l in proc5.stdout.splitlines() if l.startswith("{")]
-    check("worker CDN fallback simulation (jsDelivr -> unpkg, real reasons)",
-          proc5.returncode == 0 and len(lines5) == 4 and all(l["ok"] for l in lines5),
+    check("worker CDN fallback + run branches (jsDelivr -> unpkg, real reasons)",
+          proc5.returncode == 0 and len(lines5) == 7 and all(l["ok"] for l in lines5),
           f"{sum(1 for l in lines5 if l['ok'])}/{len(lines5)} passed")
-    return passed, len(lines)
+    wb_passed = wb_total = 0
+    for mode, expected in [("main", 38), ("corrupt", 3),
+                           ("engine-recovery", 4), ("engine-submit", 4)]:
+        proc_wb = run(["node", "--experimental-loader", "./scripts/test-loader.mjs",
+                       "scripts/white_box_tests.mjs"],
+                      env={"FAKE_GUEST": "1", "WB_MODE": mode}, timeout=180)
+        lines_wb = [json.loads(l) for l in proc_wb.stdout.splitlines() if l.startswith("{")]
+        wb_passed += sum(1 for l in lines_wb if l["ok"]); wb_total += len(lines_wb)
+        check(f"white-box journey suite ({mode})",
+              proc_wb.returncode == 0 and len(lines_wb) == expected
+              and all(l["ok"] for l in lines_wb),
+              f"{sum(1 for l in lines_wb if l['ok'])}/{len(lines_wb)} passed")
+    return passed, len(lines), wb_passed, wb_total
 
 
 # --------------------------------------------------------- serve/load ----
@@ -539,7 +574,7 @@ def main():
     sleep_s = runner_checks()
     ratios = static_checks()
     node_checks()
-    dom_passed, dom_total = dom_checks()
+    dom_passed, dom_total, wb_passed, wb_total = dom_checks()
 
     proc = run([sys.executable, "scripts/verify_questions.py"], timeout=600)
     check("verify_questions 150/150", proc.returncode == 0 and "ALL PASS: 150/150" in proc.stdout,
@@ -566,12 +601,12 @@ def main():
           f"Blocked {totals['Blocked']} · Manual {totals['Manual']}")
 
     if args.write_results:
-        write_results(ids, statuses, totals, ctx, dom_passed, dom_total, types)
+        write_results(ids, statuses, totals, ctx, dom_passed, dom_total, types, wb_passed, wb_total)
         print("Wrote docs/test-results.md")
     return 1 if failed else 0
 
 
-def write_results(ids, statuses, totals, ctx, dom_passed, dom_total, types):
+def write_results(ids, statuses, totals, ctx, dom_passed, dom_total, types, wb_passed=0, wb_total=0):
     areas = {"A": "Roadmap, topics and docs", "B": "Question types and editor",
              "C": "Run, Submit, hints and solution", "D": "Progress, confidence and reset",
              "E": "Auth (email + password)", "F": "Supabase sync and offline fallback",
@@ -601,6 +636,10 @@ def write_results(ids, statuses, totals, ctx, dom_passed, dom_total, types):
     lines.append(f"- verify_questions.py: **ALL PASS 150/150**; question types {types}")
     lines.append(f"- DOM UI suite: **{dom_passed}/{dom_total} checks passed** "
                  "(scripts/dom_tests.mjs, fake Supabase + mock worker)")
+    lines.append(f"- White-box journey suite: **{wb_passed}/{wb_total} checks passed** "
+                 "(scripts/white_box_tests.mjs guest→signup→solve→logout→login, "
+                 "engine recovery/timeout, corrupt storage; see "
+                 "docs/white-box-test-report.md)")
     for path, a in ctx["assets"].items():
         if isinstance(a, dict):
             lines.append(f"- {path}: HTTP {a['status']}, {a['bytes']} B, avg {a['avg_ms']} ms local")
@@ -630,8 +669,17 @@ def write_results(ids, statuses, totals, ctx, dom_passed, dom_total, types):
                  "the worker, failed worker terminated + stale-message guard, cache-busted "
                  "worker URL, one automatic retry, Retry visible immediately on question "
                  "pages, real error detail in header, file:// localhost guidance. Covered "
-                 "by scripts/worker_tests.mjs (4/4) + DOM engine-fail (7/7) and file:// "
+                 "by scripts/worker_tests.mjs + DOM engine-fail (7/7) and file:// "
                  "(3/3) suites. Real-browser Pyodide load remains a manual check.")
+    lines.append("8. **White-box pass (2027-01-01)** — guest→student journeys exposed: "
+                 "hint click re-rendered the page (custom stdin/output lost), auth/reset/"
+                 "forgot double-submit, return-hash consumed twice (signup bounced home), "
+                 "wrong-shaped stored progress crashed typing, engine warm-up retried on "
+                 "every question navigation, timeout left other pending runs hanging, "
+                 "engine-down submit counted an attempt, token-refresh could re-render "
+                 "mid-typing, superseded debounced save promise hung. All fixed with "
+                 "regression checks in scripts/white_box_tests.mjs (49 checks); detail in "
+                 "docs/white-box-test-report.md.")
     lines.append("\n## Every case\n")
     for letter, title in areas.items():
         lines.append(f"### {letter}. {title}\n")

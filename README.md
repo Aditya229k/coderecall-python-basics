@@ -86,7 +86,11 @@ Learners sign up with email + password, then log in later with the same email an
 Full test plan (138 cases: UX, auth, compiler, performance, load/load-balancer)
 and the user-friendliness audit are in [docs/test-cases.md](docs/test-cases.md).
 Executed results for every case (pass/fail/blocked/manual with evidence) are in
-[docs/test-results.md](docs/test-results.md).
+[docs/test-results.md](docs/test-results.md). White-box front-end user journeys
+(guest → signup → solve → logout → login, engine recovery/timeout, corrupt
+storage, XSS/escaping audit) are in
+[docs/white-box-test-report.md](docs/white-box-test-report.md) and run as part
+of `run_all_tests.py` (`scripts/white_box_tests.mjs`, 49 checks).
 
 ```bash
 python scripts/run_all_tests.py --write-results  # everything automatable + report

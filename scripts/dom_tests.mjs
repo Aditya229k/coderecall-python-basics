@@ -352,7 +352,7 @@ check("B02 predict question: snippet+answer, no run",
 await el("hint-btn").click(); await sleep(5);
 await el("hint-btn").click(); await sleep(5);
 check("C09/C10 hints one by one and persist",
-  html().includes("Hint 1") && html().includes("Hint 2") &&
+  el("hints-area").innerHTML.includes("Hint 1") && el("hints-area").innerHTML.includes("Hint 2") &&
   JSON.parse(localStorage.getItem("coderecall-progress-v1:test-user-1")).hintsUsed[q2.id] === 2);
 await el("hint-btn").click(); await sleep(5);
 check("C09 all hints shown disabled", el("hint-btn").disabled === true);

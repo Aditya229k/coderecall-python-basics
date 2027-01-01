@@ -45,12 +45,21 @@ function readStoredProgress(key) {
     const raw = localStorage.getItem(key);
     if (raw) {
       const parsed = JSON.parse(raw);
-      return {
-        solved: parsed.solved || {},
-        attempts: parsed.attempts || {},
-        drafts: parsed.drafts || {},
-        hintsUsed: parsed.hintsUsed || {},
-      };
+      // Sanitize shapes too, not just JSON syntax: a wrong-shaped value
+      // (e.g. drafts as a string) must not crash typing in strict mode.
+      const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+      const solved = {}, attempts = {}, drafts = {}, hintsUsed = {};
+      for (const [id, v] of Object.entries(obj(parsed.solved))) if (v) solved[id] = true;
+      for (const [id, v] of Object.entries(obj(parsed.attempts))) {
+        const n = Number(v); if (Number.isFinite(n) && n > 0) attempts[id] = n;
+      }
+      for (const [id, v] of Object.entries(obj(parsed.drafts))) {
+        if (typeof v === "string") drafts[id] = v;
+      }
+      for (const [id, v] of Object.entries(obj(parsed.hintsUsed))) {
+        const n = Number(v); if (Number.isFinite(n) && n > 0) hintsUsed[id] = n;
+      }
+      return { solved, attempts, drafts, hintsUsed };
     }
   } catch (e) { /* corrupted storage -> start fresh */ }
   return emptyProgress();
@@ -259,9 +268,11 @@ function failEngine(message) {
   }
 }
 
-function ensureEngine() {
+function ensureEngine(options = {}) {
   if (engineState === "ready") return Promise.resolve();
-  if (engineState === "idle" || engineState === "error") startWorker();
+  // Background warm-up (roadmap/question open) must not retry a failed
+  // engine on every navigation; only Run/Submit/Retry may retry from error.
+  if (engineState === "idle" || (engineState === "error" && options.retry)) startWorker();
   if (engineState === "error") return Promise.reject(new Error(engineError));
   return new Promise((resolve, reject) => readyWaiters.push({ resolve, reject }));
 }
@@ -273,12 +284,20 @@ function warmEngineWhenIdle() {
 }
 
 async function runPython(code, stdin) {
-  await ensureEngine();
+  await ensureEngine({ retry: true });
   const id = ++runSeq;
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       // Infinite loop protection: kill the worker and start a fresh one.
       pendingRuns.delete(id);
+      // Other runs waiting on this worker (e.g. started after navigating
+      // to another question) must not hang until their own timeout.
+      for (const [otherId, other] of pendingRuns) {
+        clearTimeout(other.timer);
+        other.resolve({ stdout: "",
+          error: "Python engine restarted after a timeout. Please press Run again." });
+        pendingRuns.delete(otherId);
+      }
       if (worker) worker.terminate();
       worker = null;
       workerGen += 1;
@@ -317,8 +336,9 @@ function renderHome() {
     (t) => t.questions.some((q) => progress.attempts[q.id]));
   let weakTopic = null;
   if (attemptedTopics.length) {
-    weakTopic = [...attemptedTopics].sort(
+    const weakest = [...attemptedTopics].sort(
       (a, b) => topicConfidence(a) - topicConfidence(b))[0];
+    if (topicConfidence(weakest) < 100) weakTopic = weakest;
   }
 
   $app.innerHTML = `
@@ -549,6 +569,7 @@ function renderQuestion(questionId) {
   const outputArea = document.getElementById("output-area");
   const verdictArea = document.getElementById("verdict-area");
   const retryBtn = document.getElementById("retry-engine");
+  syncRetryButton();
 
   function saveDraft() {
     progress.drafts[q.id] = isPredict ? answer.value : editor.value;
@@ -594,10 +615,19 @@ function renderQuestion(questionId) {
   }
   if (answer) answer.addEventListener("input", saveDraft);
 
-  document.getElementById("hint-btn").addEventListener("click", () => {
+  document.getElementById("hint-btn").addEventListener("click", (event) => {
+    // Update in place: a full re-render would lose the custom stdin,
+    // run output and scroll position the student is looking at.
     progress.hintsUsed[q.id] = Math.min((progress.hintsUsed[q.id] || 0) + 1, q.hints.length);
     saveProgress();
-    renderQuestion(q.id);
+    const shown = progress.hintsUsed[q.id];
+    document.getElementById("hints-area").innerHTML =
+      q.hints.slice(0, shown).map((h, i) =>
+        `<div class="hint-box"><strong>Hint ${i + 1}:</strong> ${esc(h)}</div>`).join("");
+    const btn = event.currentTarget;
+    btn.disabled = shown >= q.hints.length;
+    btn.textContent = shown >= q.hints.length
+      ? "All hints shown" : `Show hint ${shown + 1} of ${q.hints.length}`;
   });
 
   document.getElementById("solution-btn").addEventListener("click", () => {
@@ -613,7 +643,7 @@ function renderQuestion(questionId) {
     retryBtn.style.display = "none";
     outputArea.innerHTML = `<div class="output-box">Loading Python engine…</div>`;
     try {
-      await ensureEngine();
+      await ensureEngine({ retry: true });
       outputArea.innerHTML = `<div class="output-box">Python engine ready ✓ Now press Run or Submit.</div>`;
     } catch (err) {
       outputArea.innerHTML = `<div class="output-box error">${esc(err.message)}</div>`;
@@ -666,8 +696,6 @@ function renderQuestion(questionId) {
     if (busy) return;
     const submitBtn = e.currentTarget;
     setBusy(true);
-    progress.attempts[q.id] = (progress.attempts[q.id] || 0) + 1;
-    saveProgress();
     verdictArea.innerHTML = "";
     outputArea.innerHTML = `<div class="output-box">${!isPredict && engineState !== "ready"
       ? "Loading Python engine… first load takes a few seconds, then tests run."
@@ -693,6 +721,10 @@ function renderQuestion(questionId) {
         }
       }
 
+      // Count the attempt only once tests actually ran: an engine-load
+      // failure is not a student attempt and must not unlock the solution.
+      progress.attempts[q.id] = (progress.attempts[q.id] || 0) + 1;
+      saveProgress();
       const passed = results.filter((r) => r.ok).length;
       const allPassed = passed === results.length;
       if (allPassed) {
@@ -748,6 +780,11 @@ function route() {
   if (!curriculum) return;
   const hash = location.hash || "#/";
   const parts = hash.replace(/^#\//, "").split("/");
+  // Remember the last reading page so login returns there (and a stale
+  // return hash from an earlier session cannot hijack the redirect).
+  if (!isLoggedIn() && ["", "topic", "question"].includes(parts[0])) {
+    rememberReturnHash();
+  }
   if (parts[0] === "signup") renderAuthPage("signup");
   else if (parts[0] === "login") renderAuthPage("login");
   else if (parts[0] === "account") renderAccountPage();
@@ -779,7 +816,13 @@ async function boot() {
     const user = getUser();
     if (user) saveUserProgressNow(user.id, progress);
   });
+  let lastAuthUserId = getUser() ? getUser().id : null;
   onAuthChange(async () => {
+    const userId = getUser() ? getUser().id : null;
+    // Token refresh / duplicate SIGNED_IN for the same user must not
+    // re-hydrate and re-render (that would wipe the editor mid-typing).
+    if (userId === lastAuthUserId && userId !== null) return;
+    lastAuthUserId = userId;
     await hydrateProgressForSession();
     if (isLoggedIn() && (location.hash === "#/signup" || location.hash === "#/login")) {
       location.hash = consumeReturnHash();
