@@ -94,7 +94,7 @@ def _coderecall_run(user_code, user_stdin):
         sys.stderr = old_stderr
     text = out.getvalue()
     if len(text) > 20000:
-        text = text[:20000] + "\n... output truncated (too large)"
+        text = text[:20000] + "\\n... output truncated (too large)"
     return json.dumps({"stdout": text, "error": error})
 `;
 

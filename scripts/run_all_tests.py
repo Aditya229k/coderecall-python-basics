@@ -101,8 +101,19 @@ def runner_checks():
     worker = read("pyodide-worker.js")
     m = re.search(r"const RUNNER = `(.*?)`;", worker, re.S)
     check("worker: runner extractable + pinned Pyodide", bool(m) and 'PYODIDE_VERSION = "0.26.4"' in worker)
+    # Evaluate the JS template literal exactly as the browser does (escape
+    # sequences processed) before exec — extracting raw source hid a bug
+    # where "\n" in the template became a real newline inside a Python
+    # string, so the engine failed to load in a real browser (2027-01-01).
+    runner_src = m.group(1).encode("utf-8").decode("unicode_escape")
+    try:
+        compile(runner_src, "<runner>", "exec")
+        runner_compiles = True
+    except SyntaxError:
+        runner_compiles = False
+    check("runner: JS-evaluated template is valid Python", runner_compiles)
     ns = {}
-    exec(m.group(1), ns)  # our own runner code, same as shipped in worker
+    exec(runner_src, ns)  # our own runner code, same as shipped in worker
     run_py = lambda code, stdin="": json.loads(ns["_coderecall_run"](code, stdin))
 
     r = run_py("print('hi')")

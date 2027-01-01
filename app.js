@@ -142,7 +142,7 @@ const LOAD_TIMEOUT_MS = 60000;
 const AUTO_RETRY_DELAY_MS = 2000;
 // Bump when pyodide-worker.js changes, so browsers do not keep running an
 // old cached worker after an update.
-const WORKER_VERSION = "2027-01-01-2";
+const WORKER_VERSION = "2027-01-01-3";
 const IS_FILE_PROTOCOL = typeof location !== "undefined" && location.protocol === "file:";
 const FILE_PROTOCOL_MESSAGE =
   "Python engine cannot load from a file (file://). Start the local server " +
@@ -229,7 +229,12 @@ function failEngine(message) {
   workerGen += 1;
   engineState = "error";
   engineError = message || "Python engine could not load.";
-  const detail = engineError.length > 220 ? engineError.slice(0, 220) + "…" : engineError;
+  // Header stays short: show only the last meaningful line of the error
+  // (full detail in the tooltip), so a long traceback cannot break the topbar.
+  const lines = engineError.split("\n").map((l) => l.trim()).filter(Boolean);
+  let detail = lines.length ? lines[lines.length - 1] : engineError;
+  if (detail.length > 140) detail = detail.slice(0, 140) + "…";
+  $engine.title = engineError;
   setEngineStatus(
     IS_FILE_PROTOCOL
       ? "Python engine: open http://localhost:8000 — it cannot load from file://"
