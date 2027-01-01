@@ -1,22 +1,56 @@
 /* CodeRecall Pyodide worker.
    Runs learner Python code safely inside the browser (WebAssembly),
    never on a server. The main thread terminates this worker on timeout,
-   so an infinite loop cannot freeze the page. */
+   so an infinite loop cannot freeze the page.
 
-const PYODIDE_VERSION = "v0.26.4";
-const PYODIDE_URL = `https://cdn.jsdelivr.net/pyodide/${PYODIDE_VERSION}/full/`;
+   Engine loading tries more than one CDN: if the first CDN is blocked,
+   slow or down on the learner's network, the next one is tried before
+   giving up. Both serve the exact same Pyodide version. */
+
+const PYODIDE_VERSION = "0.26.4";
+const PYODIDE_CDNS = [
+  { name: "jsDelivr", base: `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/` },
+  { name: "unpkg", base: `https://unpkg.com/pyodide@${PYODIDE_VERSION}/` },
+];
 
 let pyodide = null;
 let loading = null;
+let loadedFrom = null;
+
+async function loadFromCdn(cdn) {
+  // importScripts (re)defines the global loadPyodide from this CDN. If a
+  // previous CDN's script loaded but its loadPyodide() then failed (e.g.
+  // the .wasm download was blocked), importing the next CDN's script
+  // replaces that global, so the retry below uses the new CDN cleanly.
+  importScripts(cdn.base + "pyodide.js");
+  if (typeof loadPyodide !== "function") {
+    throw new Error("pyodide.js loaded but loadPyodide is missing");
+  }
+  const py = await loadPyodide({ indexURL: cdn.base });
+  py.runPython(RUNNER); // define _coderecall_run once, reuse every run
+  return py;
+}
 
 async function loadEngine() {
   if (pyodide) return pyodide;
   if (!loading) {
     loading = (async () => {
-      importScripts(PYODIDE_URL + "pyodide.js");
-      pyodide = await loadPyodide({ indexURL: PYODIDE_URL });
-      pyodide.runPython(RUNNER); // define _coderecall_run once, reuse every run
-      return pyodide;
+      const failures = [];
+      for (const cdn of PYODIDE_CDNS) {
+        try {
+          pyodide = await loadFromCdn(cdn);
+          loadedFrom = cdn.name;
+          return pyodide;
+        } catch (err) {
+          const reason = err && err.message ? err.message : String(err);
+          failures.push(`${cdn.name}: ${reason}`);
+        }
+      }
+      loading = null; // allow a later init in this worker to try again
+      throw new Error(
+        "Python engine could not load from any CDN. Check your internet " +
+        "connection and press Retry. (" + failures.join("; ").slice(0, 300) + ")"
+      );
     })();
   }
   return loading;
@@ -70,12 +104,11 @@ self.onmessage = async (event) => {
   if (msg.type === "init") {
     try {
       await loadEngine();
-      self.postMessage({ type: "ready" });
+      self.postMessage({ type: "ready", cdn: loadedFrom });
     } catch (err) {
-      loading = null;
       self.postMessage({
         type: "load-error",
-        error: "Python engine could not load. Check your internet connection and retry.",
+        error: err && err.message ? err.message : String(err),
       });
     }
     return;
@@ -92,7 +125,7 @@ self.onmessage = async (event) => {
         type: "result",
         id: msg.id,
         stdout: "",
-        error: "Python engine error: " + (err && err.message ? err.message : String(err)),
+        error: err && err.message ? err.message : String(err),
       });
     }
   }

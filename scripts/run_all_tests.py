@@ -100,7 +100,7 @@ def data_checks():
 def runner_checks():
     worker = read("pyodide-worker.js")
     m = re.search(r"const RUNNER = `(.*?)`;", worker, re.S)
-    check("worker: runner extractable + pinned Pyodide", bool(m) and 'PYODIDE_VERSION = "v0.26.4"' in worker)
+    check("worker: runner extractable + pinned Pyodide", bool(m) and 'PYODIDE_VERSION = "0.26.4"' in worker)
     ns = {}
     exec(m.group(1), ns)  # our own runner code, same as shipped in worker
     run_py = lambda code, stdin="": json.loads(ns["_coderecall_run"](code, stdin))
@@ -205,6 +205,17 @@ def static_checks():
     check("perf: idle preload + question warm + preconnect",
           "requestIdleCallback" in app and "warmEngineWhenIdle" in app
           and "preconnect" in read("index.html"))
+    worker_src = read("pyodide-worker.js")
+    check("engine: CDN fallback order jsDelivr then unpkg (same version)",
+          0 < worker_src.index("cdn.jsdelivr.net") < worker_src.index("unpkg.com")
+          and worker_src.count("0.26.4") >= 1 and "PYODIDE_CDNS" in worker_src)
+    check("engine: failed worker terminated + stale guard + cache-bust + auto-retry once",
+          "worker.terminate()" in app and "workerGen" in app
+          and "pyodide-worker.js?v=${WORKER_VERSION}" in app
+          and "autoRetryUsed" in app)
+    check("engine: retry visible on error + file:// localhost guidance",
+          'engineState === "error" ? "" : "none"' in app
+          and "IS_FILE_PROTOCOL" in app and "http://localhost:8000" in app)
     check("perf: busy guard + clear engine states",
           "function setBusy" in app and "Loading Python engine" in app
           and "Checking your tests" in app)
@@ -224,7 +235,8 @@ def node_checks():
                 "js/auth/auth-ui.js", "js/db/progress-store.js",
                 "js/db/profile-store.js", "js/lib/supabase-client.js",
                 "js/config.example.js", "scripts/dom_tests.mjs",
-                "scripts/fake-supabase.mjs", "scripts/test-loader.mjs"]
+                "scripts/fake-supabase.mjs", "scripts/test-loader.mjs",
+                "scripts/worker_tests.mjs"]
     bad = []
     for f in js_files:
         proc = run(["node", "--check", f])
@@ -282,6 +294,23 @@ def dom_checks():
     proc2 = run(["node", "--experimental-loader", "./scripts/test-loader.mjs",
                  "scripts/dom_tests.mjs"], env={"DOM_TEST_FAIL_FETCH": "1"}, timeout=60)
     check("DOM curriculum-load-failure panel", proc2.returncode == 0)
+    proc3 = run(["node", "--experimental-loader", "./scripts/test-loader.mjs",
+                 "scripts/dom_tests.mjs"], env={"DOM_TEST_ENGINE_FAIL": "1"}, timeout=60)
+    lines3 = [json.loads(l) for l in proc3.stdout.splitlines() if l.startswith("{")]
+    check("DOM engine-failure: retry visible, terminate, auto-retry once, stale guard",
+          proc3.returncode == 0 and len(lines3) == 7 and all(l["ok"] for l in lines3),
+          f"{sum(1 for l in lines3 if l['ok'])}/{len(lines3)} passed")
+    proc4 = run(["node", "--experimental-loader", "./scripts/test-loader.mjs",
+                 "scripts/dom_tests.mjs"], env={"DOM_TEST_PROTOCOL": "file"}, timeout=60)
+    lines4 = [json.loads(l) for l in proc4.stdout.splitlines() if l.startswith("{")]
+    check("DOM file:// engine guidance (localhost, retry visible)",
+          proc4.returncode == 0 and len(lines4) == 3 and all(l["ok"] for l in lines4),
+          f"{sum(1 for l in lines4 if l['ok'])}/{len(lines4)} passed")
+    proc5 = run(["node", "scripts/worker_tests.mjs"], timeout=60)
+    lines5 = [json.loads(l) for l in proc5.stdout.splitlines() if l.startswith("{")]
+    check("worker CDN fallback simulation (jsDelivr -> unpkg, real reasons)",
+          proc5.returncode == 0 and len(lines5) == 4 and all(l["ok"] for l in lines5),
+          f"{sum(1 for l in lines5 if l['ok'])}/{len(lines5)} passed")
     return passed, len(lines)
 
 
@@ -583,6 +612,15 @@ def write_results(ids, statuses, totals, ctx, dom_passed, dom_total, types):
                  "20,000 chars with a note; stderr is captured too.")
     lines.append("6. **Low** — No sync retry after offline save failure. Added `online` "
                  "event re-save.")
+    lines.append("7. **High (reported 2027-01-01)** — 'Python engine: failed to load' in a "
+                 "real browser with no visible retry: single CDN (jsDelivr only), failed "
+                 "worker never terminated, Retry button hidden unless Run/Submit failed, "
+                 "generic message hid the real reason. Fixed: jsDelivr→unpkg fallback in "
+                 "the worker, failed worker terminated + stale-message guard, cache-busted "
+                 "worker URL, one automatic retry, Retry visible immediately on question "
+                 "pages, real error detail in header, file:// localhost guidance. Covered "
+                 "by scripts/worker_tests.mjs (4/4) + DOM engine-fail (7/7) and file:// "
+                 "(3/3) suites. Real-browser Pyodide load remains a manual check.")
     lines.append("\n## Every case\n")
     for letter, title in areas.items():
         lines.append(f"### {letter}. {title}\n")

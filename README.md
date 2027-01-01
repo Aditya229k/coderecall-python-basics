@@ -37,7 +37,13 @@ Alternatively, install the **Live Server** extension in VS Code/Cursor, right-cl
 Notes:
 
 - An internet connection is needed the first time you press **Run**, because the
-  Python engine (Pyodide) loads from a CDN. After that it is cached by the browser.
+  Python engine (Pyodide) loads from a CDN (jsDelivr, with unpkg as automatic
+  fallback). After that it is cached by the browser.
+- If the header says **"Python engine: failed to load"**: check your internet,
+  open any question and press **Retry Python engine** (the button appears
+  automatically; the site also retries once by itself). The message shows the
+  real reason. Always open the site via **http://localhost:8000**, never as a
+  `file://` page, and hard-refresh with **Ctrl+F5** after updating the code.
 - After login, progress and confidence are saved in PostgreSQL (Supabase) and also kept in the browser.
 - Without login, learners can read docs and questions. Run and Submit stay locked.
 - Do not open `index.html` directly as a file (`file://...`) — browsers block

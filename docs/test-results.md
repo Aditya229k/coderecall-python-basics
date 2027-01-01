@@ -1,6 +1,6 @@
 # CodeRecall — Test Results (all 138 cases executed)
 
-Date: 2026-12-31 · Environment: local machine, Python http.server (threaded), Node DOM-shim suite with in-memory fake Supabase + mock Pyodide worker, CPython runner-logic tests. **No headless browser was available** (no Chromium/Playwright), and `js/config.js` here has placeholder keys, so live Supabase auth and real-browser/Pyodide-CDN timing are Blocked/Manual below — not faked.
+Date: 2027-01-01 · Environment: local machine, Python http.server (threaded), Node DOM-shim suite with in-memory fake Supabase + mock Pyodide worker, CPython runner-logic tests. **No headless browser was available** (no Chromium/Playwright), and `js/config.js` here has placeholder keys, so live Supabase auth and real-browser/Pyodide-CDN timing are Blocked/Manual below — not faked.
 
 ## Summary
 
@@ -24,17 +24,17 @@ Date: 2026-12-31 · Environment: local machine, Python http.server (threaded), N
 
 - verify_questions.py: **ALL PASS 150/150**; question types {'code': 117, 'predict': 17, 'fix-bug': 4, 'mini-task': 12}
 - DOM UI suite: **63/63 checks passed** (scripts/dom_tests.mjs, fake Supabase + mock worker)
-- /: HTTP 200, 1216 B, avg 8.1 ms local
-- /styles.css: HTTP 200, 14620 B, avg 1.1 ms local
-- /app.js: HTTP 200, 29125 B, avg 1.0 ms local
-- /data/curriculum.json: HTTP 200, 239265 B, avg 1.2 ms local
-- /pyodide-worker.js: HTTP 200, 3237 B, avg 0.9 ms local
-- /js/auth/auth-ui.js: HTTP 200, 12181 B, avg 1.1 ms local
+- /: HTTP 200, 1216 B, avg 7.6 ms local
+- /styles.css: HTTP 200, 14620 B, avg 1.0 ms local
+- /app.js: HTTP 200, 31665 B, avg 1.0 ms local
+- /data/curriculum.json: HTTP 200, 239265 B, avg 1.4 ms local
+- /pyodide-worker.js: HTTP 200, 4537 B, avg 1.3 ms local
+- /js/auth/auth-ui.js: HTTP 200, 12181 B, avg 1.0 ms local
 - curriculum.json gzip: 39345 B
-- Load 50 concurrent users: 200/200 success, 926 req/s, avg 33 ms, p50 25 ms, p95 68 ms (local dev server — not production)
-- Load 100 concurrent users: 400/400 success, 795 req/s, avg 67 ms, p50 76 ms, p95 105 ms (local dev server — not production)
-- Load 200 concurrent users: 800/800 success, 862 req/s, avg 108 ms, p50 99 ms, p95 188 ms (local dev server — not production)
-- Load 500 concurrent users: 2000/2000 success, 805 req/s, avg 240 ms, p50 203 ms, p95 463 ms (local dev server — not production)
+- Load 50 concurrent users: 200/200 success, 942 req/s, avg 37 ms, p50 31 ms, p95 70 ms (local dev server — not production)
+- Load 100 concurrent users: 400/400 success, 686 req/s, avg 92 ms, p50 88 ms, p95 194 ms (local dev server — not production)
+- Load 200 concurrent users: 800/800 success, 743 req/s, avg 81 ms, p50 78 ms, p95 182 ms (local dev server — not production)
+- Load 500 concurrent users: 2000/2000 success, 803 req/s, avg 247 ms, p50 217 ms, p95 410 ms (local dev server — not production)
 - Contrast ratios: {'body text': 16.1, 'muted': 5.83, 'accent link': 6.29, 'green badge': 4.57, 'red': 5.3}
 
 ## Bugs found during this execution and fixed
@@ -45,6 +45,7 @@ Date: 2026-12-31 · Environment: local machine, Python http.server (threaded), N
 4. **Medium** — Guest progress could be lost on login when remote progress existed. Added `mergeProgress()` (guest kept, remote wins conflicts).
 5. **Low** — Huge program output was unbounded. Runner now truncates at 20,000 chars with a note; stderr is captured too.
 6. **Low** — No sync retry after offline save failure. Added `online` event re-save.
+7. **High (reported 2027-01-01)** — 'Python engine: failed to load' in a real browser with no visible retry: single CDN (jsDelivr only), failed worker never terminated, Retry button hidden unless Run/Submit failed, generic message hid the real reason. Fixed: jsDelivr→unpkg fallback in the worker, failed worker terminated + stale-message guard, cache-busted worker URL, one automatic retry, Retry visible immediately on question pages, real error detail in header, file:// localhost guidance. Covered by scripts/worker_tests.mjs (4/4) + DOM engine-fail (7/7) and file:// (3/3) suites. Real-browser Pyodide load remains a manual check.
 
 ## Every case
 
@@ -214,7 +215,7 @@ Date: 2026-12-31 · Environment: local machine, Python http.server (threaded), N
 | J03 | Manual | needs real browser/device check warm Run <300ms target; CPython runner proxy measured |
 | J04 | Manual | needs real browser/device check warm Submit <1s target |
 | J05 | Pass | timeout restart in background (code) |
-| J06 | Pass | local assets measured {'/': {'status': 200, 'bytes': 1216, 'avg_ms': 8.1}, '/styles.css': {'status': 200, 'bytes': 14620, 'avg_ms': 1.1}, '/app.js': {'status': 200, 'bytes': 29125, 'avg_ms': 1.0}, '/data/curriculum.json': {'status': 200, 'bytes': 239265, 'avg_ms': 1.2}, '/pyodide-worker.js': {'status': 200, 'bytes': 3237, 'avg_ms': 0.9}, '/js/auth/auth-ui.js': {'status': 200, 'bytes': 12181, 'avg_ms': 1.1}, 'curriculum_gzip_bytes': 39345} |
+| J06 | Pass | local assets measured {'/': {'status': 200, 'bytes': 1216, 'avg_ms': 7.6}, '/styles.css': {'status': 200, 'bytes': 14620, 'avg_ms': 1.0}, '/app.js': {'status': 200, 'bytes': 31665, 'avg_ms': 1.0}, '/data/curriculum.json': {'status': 200, 'bytes': 239265, 'avg_ms': 1.4}, '/pyodide-worker.js': {'status': 200, 'bytes': 4537, 'avg_ms': 1.3}, '/js/auth/auth-ui.js': {'status': 200, 'bytes': 12181, 'avg_ms': 1.0}, 'curriculum_gzip_bytes': 39345} |
 | J07 | Pass | curriculum raw/gzip measured, gzip 39345 B |
 | J08 | Manual | needs real browser/device check repeat-visit cache timing |
 | J09 | Pass | draft save debounced 1.2s; typing handler lightweight |
@@ -226,10 +227,10 @@ Date: 2026-12-31 · Environment: local machine, Python http.server (threaded), N
 
 | ID | Status | Evidence |
 |----|--------|----------|
-| K01 | Pass | load_test 200/200 success, 926 req/s, p95 68 ms (local) |
-| K02 | Pass | load_test 400/400 success, 795 req/s, p95 105 ms (local) |
-| K03 | Pass | load_test 800/800 success, 862 req/s, p95 188 ms (local) |
-| K04 | Blocked | needs deployed production site/CDN; local 500-user level: load_test 2000/2000 success, 805 req/s, p95 463 ms (local) |
+| K01 | Pass | load_test 200/200 success, 942 req/s, p95 70 ms (local) |
+| K02 | Pass | load_test 400/400 success, 686 req/s, p95 194 ms (local) |
+| K03 | Pass | load_test 800/800 success, 743 req/s, p95 182 ms (local) |
+| K04 | Blocked | needs deployed production site/CDN; local 500-user level: load_test 2000/2000 success, 803 req/s, p95 410 ms (local) |
 | K05 | Blocked | needs deployed production site/CDN spike test |
 | K06 | Blocked | needs deployed production site/CDN 30-min soak |
 | K07 | Pass | architecture: Pyodide in each browser, zero server compile load |

@@ -103,7 +103,8 @@ const store = () => {
 };
 globalThis.localStorage = store();
 globalThis.sessionStorage = store();
-globalThis.location = { hash: "#/", origin: "http://localhost:8000", pathname: "/" };
+globalThis.location = { hash: "#/", origin: "http://localhost:8000", pathname: "/",
+  protocol: process.env.DOM_TEST_PROTOCOL === "file" ? "file:" : "http:" };
 const windowListeners = {};
 globalThis.window = globalThis;
 globalThis.addEventListener = (t, fn) => { (windowListeners[t] ||= []).push(fn); };
@@ -122,10 +123,22 @@ globalThis.fetch = async () => failFetch
 globalThis.__workerResponder = () => ({ stdout: "", error: "" });
 globalThis.__workerDelayMs = 0;
 globalThis.__workerRuns = 0;
+globalThis.__workers = [];
+const engineFail = process.env.DOM_TEST_ENGINE_FAIL === "1";
 globalThis.Worker = class {
+  constructor(url) {
+    this.url = String(url);
+    this.terminated = false;
+    globalThis.__workers.push(this);
+  }
   postMessage(msg) {
     if (msg.type === "init") {
-      setTimeout(() => this.onmessage({ data: { type: "ready" } }), 1);
+      if (engineFail) {
+        setTimeout(() => this.onmessage({ data: { type: "load-error",
+          error: "Python engine could not load from any CDN. (jsDelivr: boom; unpkg: boom)" } }), 1);
+      } else {
+        setTimeout(() => this.onmessage({ data: { type: "ready", cdn: "mock" } }), 1);
+      }
     } else if (msg.type === "run") {
       globalThis.__workerRuns += 1;
       const reply = () => {
@@ -136,7 +149,7 @@ globalThis.Worker = class {
       else setTimeout(reply, 1);
     }
   }
-  terminate() {}
+  terminate() { this.terminated = true; }
 };
 
 async function goto(hash) {
@@ -155,6 +168,59 @@ if (failFetch) {
     html().includes("Could not load the curriculum") && html().includes("http.server"));
   console.log(results.map((r) => JSON.stringify(r)).join("\n"));
   process.exit(results.every((r) => r.ok) ? 0 : 1);
+}
+
+if (engineFail || process.env.DOM_TEST_PROTOCOL === "file") {
+  const q1 = curriculum.topics[0].questions[0];
+  if (process.env.DOM_TEST_PROTOCOL === "file") {
+    check("J-file file:// shows localhost guidance, no worker started",
+      el("engine-status").textContent.includes("http://localhost:8000") &&
+      globalThis.__workers.length === 0,
+      el("engine-status").textContent);
+    await goto(`#/question/${q1.id}`);
+    check("J-file retry visible on question page (file://)",
+      html().includes('id="retry-engine" style="display:"'));
+    await el("retry-engine").click(); await sleep(5);
+    check("J-file retry explains localhost server",
+      el("output-area").innerHTML.includes("http://localhost:8000"),
+      el("output-area").innerHTML);
+  } else {
+    check("J-fail preload failure shows real reason in header",
+      el("engine-status").textContent.includes("failed to load") &&
+      el("engine-status").textContent.includes("jsDelivr: boom"),
+      el("engine-status").textContent);
+    check("J-fail failed worker terminated + cache-busted URL",
+      globalThis.__workers.length === 1 && globalThis.__workers[0].terminated &&
+      globalThis.__workers[0].url.includes("pyodide-worker.js?v="),
+      globalThis.__workers[0].url);
+    await goto(`#/question/${q1.id}`); // question warm retries once immediately
+    await sleep(10);
+    check("J-fail retry button visible immediately on question page",
+      html().includes('id="retry-engine" style="display:"') &&
+      el("retry-engine").style.display === "");
+    const beforeAuto = globalThis.__workers.length;
+    await sleep(2300); // the single automatic retry fires
+    const afterAuto = globalThis.__workers.length;
+    await sleep(2300); // and no further automatic retry (no loop)
+    check("J-fail auto-retry exactly once, then stops",
+      afterAuto === beforeAuto + 1 && globalThis.__workers.length === afterAuto,
+      `before=${beforeAuto} afterAuto=${afterAuto} final=${globalThis.__workers.length}`);
+    check("J-fail every failed worker terminated",
+      globalThis.__workers.every((w) => w.terminated));
+    globalThis.__workers[0].onmessage({ data: { type: "ready", cdn: "stale" } });
+    check("J-fail stale worker message ignored",
+      el("engine-status").textContent.includes("failed to load"));
+    const beforeManual = globalThis.__workers.length;
+    await el("retry-engine").click(); await sleep(10);
+    check("J-fail manual retry starts fresh worker + shows reason",
+      globalThis.__workers.length === beforeManual + 1 &&
+      el("output-area").innerHTML.includes("could not load from any CDN") &&
+      el("retry-engine").style.display === "");
+  }
+  console.log(results.map((r) => JSON.stringify(r)).join("\n"));
+  const failedEarly = results.filter((r) => !r.ok);
+  console.error(`DOM TESTS: ${results.length - failedEarly.length}/${results.length} passed`);
+  process.exit(failedEarly.length ? 1 : 0);
 }
 
 /* ----- A: roadmap / topics ----- */

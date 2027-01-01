@@ -139,8 +139,20 @@ function updateHeader() {
 /* ---------------- Pyodide worker ---------------- */
 const RUN_TIMEOUT_MS = 8000;
 const LOAD_TIMEOUT_MS = 60000;
+const AUTO_RETRY_DELAY_MS = 2000;
+// Bump when pyodide-worker.js changes, so browsers do not keep running an
+// old cached worker after an update.
+const WORKER_VERSION = "2027-01-01-2";
+const IS_FILE_PROTOCOL = typeof location !== "undefined" && location.protocol === "file:";
+const FILE_PROTOCOL_MESSAGE =
+  "Python engine cannot load from a file (file://). Start the local server " +
+  "(python -m http.server 8000) and open http://localhost:8000 instead.";
 let worker = null;
+let workerGen = 0; // bumped whenever a worker is replaced/killed
 let engineState = "idle"; // idle | loading | ready | error
+let engineError = "";
+let autoRetryUsed = false;
+let autoRetryTimer = null;
 let runSeq = 0;
 const pendingRuns = new Map();
 let readyWaiters = [];
@@ -150,22 +162,42 @@ function setEngineStatus(text, cls) {
   $engine.className = "engine-status" + (cls ? " " + cls : "");
 }
 
-function startWorker() {
-  worker = new Worker(new URL("./pyodide-worker.js", import.meta.url));
-  engineState = "loading";
-  setEngineStatus("Python engine: loading… (first time takes a few seconds)");
+function syncRetryButton() {
+  const btn = document.getElementById("retry-engine");
+  if (btn) btn.style.display = engineState === "error" ? "" : "none";
+}
 
+function startWorker() {
+  if (IS_FILE_PROTOCOL) {
+    failEngine(FILE_PROTOCOL_MESSAGE);
+    return;
+  }
+  const gen = ++workerGen;
+  const w = new Worker(
+    new URL(`./pyodide-worker.js?v=${WORKER_VERSION}`, import.meta.url));
+  worker = w;
+  engineState = "loading";
+  engineError = "";
+  setEngineStatus("Python engine: loading… (first time takes a few seconds)");
+  syncRetryButton();
+
+  const isCurrent = () => gen === workerGen && worker === w;
   const loadTimer = setTimeout(() => {
-    if (engineState === "loading") failEngine("Python engine took too long to load.");
+    if (isCurrent() && engineState === "loading") {
+      failEngine("Python engine took too long to load. Check your internet connection and press Retry.");
+    }
   }, LOAD_TIMEOUT_MS);
 
-  worker.onmessage = (event) => {
+  w.onmessage = (event) => {
+    if (!isCurrent()) return; // stale message from a replaced worker
     const msg = event.data;
     if (msg.type === "ready") {
       clearTimeout(loadTimer);
       engineState = "ready";
+      autoRetryUsed = false;
       setEngineStatus("Python engine: ready ✓", "ready");
-      readyWaiters.forEach((w) => w.resolve());
+      syncRetryButton();
+      readyWaiters.forEach((waiter) => waiter.resolve());
       readyWaiters = [];
     } else if (msg.type === "load-error") {
       clearTimeout(loadTimer);
@@ -179,28 +211,53 @@ function startWorker() {
       }
     }
   };
-  worker.onerror = () => {
+  w.onerror = (event) => {
+    if (!isCurrent()) return;
     clearTimeout(loadTimer);
-    failEngine("Python engine could not load. Check your internet connection and retry.");
+    const detail = event && event.message ? ` (${event.message})` : "";
+    failEngine("Python engine could not load. Check your internet connection and press Retry." + detail);
   };
-  worker.postMessage({ type: "init" });
+  w.postMessage({ type: "init" });
 }
 
 function failEngine(message) {
+  // Kill the failed worker so it cannot send stale messages or hold the
+  // half-loaded engine; the next attempt starts from a clean worker
+  // (which itself tries the fallback CDN).
+  if (worker) worker.terminate();
+  worker = null;
+  workerGen += 1;
   engineState = "error";
-  setEngineStatus("Python engine: failed to load — retry from a question page", "error");
-  readyWaiters.forEach((w) => w.reject(new Error(message)));
+  engineError = message || "Python engine could not load.";
+  const detail = engineError.length > 220 ? engineError.slice(0, 220) + "…" : engineError;
+  setEngineStatus(
+    IS_FILE_PROTOCOL
+      ? "Python engine: open http://localhost:8000 — it cannot load from file://"
+      : `Python engine: failed to load — check internet, then press "Retry Python engine" on a question page. ${detail}`,
+    "error");
+  syncRetryButton(); // visible immediately if already on a question page
+  readyWaiters.forEach((waiter) => waiter.reject(new Error(engineError)));
   readyWaiters = [];
   for (const [id, pending] of pendingRuns) {
     clearTimeout(pending.timer);
-    pending.resolve({ stdout: "", error: message });
+    pending.resolve({ stdout: "", error: engineError });
     pendingRuns.delete(id);
+  }
+  // One automatic retry with a fresh worker (covers a transient CDN/network
+  // blip during background preload). After that, manual Retry only — no loop.
+  if (!IS_FILE_PROTOCOL && !autoRetryUsed) {
+    autoRetryUsed = true;
+    clearTimeout(autoRetryTimer);
+    autoRetryTimer = setTimeout(() => {
+      if (engineState === "error") startWorker();
+    }, AUTO_RETRY_DELAY_MS);
   }
 }
 
 function ensureEngine() {
   if (engineState === "ready") return Promise.resolve();
   if (engineState === "idle" || engineState === "error") startWorker();
+  if (engineState === "error") return Promise.reject(new Error(engineError));
   return new Promise((resolve, reject) => readyWaiters.push({ resolve, reject }));
 }
 
@@ -218,6 +275,8 @@ async function runPython(code, stdin) {
       // Infinite loop protection: kill the worker and start a fresh one.
       pendingRuns.delete(id);
       if (worker) worker.terminate();
+      worker = null;
+      workerGen += 1;
       engineState = "idle";
       setEngineStatus("Python engine: restarting after timeout…");
       // Restart in the background now, so the next Run does not pay the
@@ -460,7 +519,7 @@ function renderQuestion(questionId) {
           ${isPredict ? "" : `<button class="btn btn-ghost" id="run-btn" title="Shortcut: Ctrl + Enter">▶ Run</button>`}
           <button class="btn btn-green" id="submit-btn">Submit</button>
           ${isPredict ? "" : `<button class="btn btn-ghost btn-small" id="reset-code">Reset code</button>`}
-          <button class="btn btn-ghost btn-small" id="retry-engine" style="display:none">Retry Python engine</button>
+          <button class="btn btn-ghost btn-small" id="retry-engine" style="display:${engineState === "error" ? "" : "none"}">Retry Python engine</button>
         </div>
         ${isLoggedIn() ? "" : authGateHtml()}
         <div id="verdict-area" aria-live="polite"></div>
