@@ -46,6 +46,17 @@ In Supabase: **Authentication → URL Configuration**
 
 Add your real domain later the same way. Redirects are used for the forgot-password email link.
 
+### Production (Vercel)
+
+On the deployed site, `js/config.js` is generated at build time from the
+`SUPABASE_URL` and `SUPABASE_ANON_KEY` environment variables (see README
+"Deploy on Vercel") — never commit real keys. After deploying, update this
+same URL Configuration page: **Site URL** =
+`https://<your-vercel-domain>` and add redirect URL
+`https://<your-vercel-domain>/**`, keeping the localhost entries. Without
+this, forgot-password emails will link back to localhost instead of the
+live site.
+
 ## 5. Turn on simple email + password login
 
 1. In Supabase: **Authentication → Sign In / Providers → Email**

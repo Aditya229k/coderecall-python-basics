@@ -1,6 +1,6 @@
 # CodeRecall — Test Results (all 138 cases executed)
 
-Date: 2027-01-01 · Environment: local machine, Python http.server (threaded), Node DOM-shim suite with in-memory fake Supabase + mock Pyodide worker, CPython runner-logic tests. **No headless browser was available** (no Chromium/Playwright), and `js/config.js` here has placeholder keys, so live Supabase auth and real-browser/Pyodide-CDN timing are Blocked/Manual below — not faked.
+Date: 2027-01-02 · Environment: local machine, Python http.server (threaded), Node DOM-shim suite with in-memory fake Supabase + mock Pyodide worker, CPython runner-logic tests. **No headless browser was available** (no Chromium/Playwright), and `js/config.js` here has placeholder keys, so live Supabase auth and real-browser/Pyodide-CDN timing are Blocked/Manual below — not faked.
 
 ## Summary
 
@@ -27,15 +27,15 @@ Date: 2027-01-01 · Environment: local machine, Python http.server (threaded), N
 - White-box journey suite: **49/49 checks passed** (scripts/white_box_tests.mjs guest→signup→solve→logout→login, engine recovery/timeout, corrupt storage; see docs/white-box-test-report.md)
 - /: HTTP 200, 1216 B, avg 7.8 ms local
 - /styles.css: HTTP 200, 14620 B, avg 1.2 ms local
-- /app.js: HTTP 200, 34651 B, avg 1.1 ms local
+- /app.js: HTTP 200, 34651 B, avg 1.2 ms local
 - /data/curriculum.json: HTTP 200, 239265 B, avg 1.4 ms local
-- /pyodide-worker.js: HTTP 200, 4538 B, avg 1.0 ms local
-- /js/auth/auth-ui.js: HTTP 200, 13165 B, avg 1.1 ms local
+- /pyodide-worker.js: HTTP 200, 4538 B, avg 1.2 ms local
+- /js/auth/auth-ui.js: HTTP 200, 13165 B, avg 1.2 ms local
 - curriculum.json gzip: 39345 B
-- Load 50 concurrent users: 200/200 success, 915 req/s, avg 38 ms, p50 32 ms, p95 70 ms (local dev server — not production)
-- Load 100 concurrent users: 400/400 success, 773 req/s, avg 56 ms, p50 49 ms, p95 107 ms (local dev server — not production)
-- Load 200 concurrent users: 800/800 success, 876 req/s, avg 120 ms, p50 116 ms, p95 203 ms (local dev server — not production)
-- Load 500 concurrent users: 2000/2000 success, 760 req/s, avg 207 ms, p50 202 ms, p95 374 ms (local dev server — not production)
+- Load 50 concurrent users: 200/200 success, 821 req/s, avg 38 ms, p50 33 ms, p95 79 ms (local dev server — not production)
+- Load 100 concurrent users: 400/400 success, 815 req/s, avg 62 ms, p50 68 ms, p95 109 ms (local dev server — not production)
+- Load 200 concurrent users: 800/800 success, 893 req/s, avg 109 ms, p50 94 ms, p95 202 ms (local dev server — not production)
+- Load 500 concurrent users: 2000/2000 success, 745 req/s, avg 177 ms, p50 186 ms, p95 296 ms (local dev server — not production)
 - Contrast ratios: {'body text': 16.1, 'muted': 5.83, 'accent link': 6.29, 'green badge': 4.57, 'red': 5.3}
 
 ## Bugs found during this execution and fixed
@@ -217,7 +217,7 @@ Date: 2027-01-01 · Environment: local machine, Python http.server (threaded), N
 | J03 | Manual | needs real browser/device check warm Run <300ms target; CPython runner proxy measured |
 | J04 | Manual | needs real browser/device check warm Submit <1s target |
 | J05 | Pass | timeout restart in background (code) |
-| J06 | Pass | local assets measured {'/': {'status': 200, 'bytes': 1216, 'avg_ms': 7.8}, '/styles.css': {'status': 200, 'bytes': 14620, 'avg_ms': 1.2}, '/app.js': {'status': 200, 'bytes': 34651, 'avg_ms': 1.1}, '/data/curriculum.json': {'status': 200, 'bytes': 239265, 'avg_ms': 1.4}, '/pyodide-worker.js': {'status': 200, 'bytes': 4538, 'avg_ms': 1.0}, '/js/auth/auth-ui.js': {'status': 200, 'bytes': 13165, 'avg_ms': 1.1}, 'curriculum_gzip_bytes': 39345} |
+| J06 | Pass | local assets measured {'/': {'status': 200, 'bytes': 1216, 'avg_ms': 7.8}, '/styles.css': {'status': 200, 'bytes': 14620, 'avg_ms': 1.2}, '/app.js': {'status': 200, 'bytes': 34651, 'avg_ms': 1.2}, '/data/curriculum.json': {'status': 200, 'bytes': 239265, 'avg_ms': 1.4}, '/pyodide-worker.js': {'status': 200, 'bytes': 4538, 'avg_ms': 1.2}, '/js/auth/auth-ui.js': {'status': 200, 'bytes': 13165, 'avg_ms': 1.2}, 'curriculum_gzip_bytes': 39345} |
 | J07 | Pass | curriculum raw/gzip measured, gzip 39345 B |
 | J08 | Manual | needs real browser/device check repeat-visit cache timing |
 | J09 | Pass | draft save debounced 1.2s; typing handler lightweight |
@@ -229,10 +229,10 @@ Date: 2027-01-01 · Environment: local machine, Python http.server (threaded), N
 
 | ID | Status | Evidence |
 |----|--------|----------|
-| K01 | Pass | load_test 200/200 success, 915 req/s, p95 70 ms (local) |
-| K02 | Pass | load_test 400/400 success, 773 req/s, p95 107 ms (local) |
-| K03 | Pass | load_test 800/800 success, 876 req/s, p95 203 ms (local) |
-| K04 | Blocked | needs deployed production site/CDN; local 500-user level: load_test 2000/2000 success, 760 req/s, p95 374 ms (local) |
+| K01 | Pass | load_test 200/200 success, 821 req/s, p95 79 ms (local) |
+| K02 | Pass | load_test 400/400 success, 815 req/s, p95 109 ms (local) |
+| K03 | Pass | load_test 800/800 success, 893 req/s, p95 202 ms (local) |
+| K04 | Blocked | needs deployed production site/CDN; local 500-user level: load_test 2000/2000 success, 745 req/s, p95 296 ms (local) |
 | K05 | Blocked | needs deployed production site/CDN spike test |
 | K06 | Blocked | needs deployed production site/CDN 30-min soak |
 | K07 | Pass | architecture: Pyodide in each browser, zero server compile load |

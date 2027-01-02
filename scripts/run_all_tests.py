@@ -247,7 +247,8 @@ def node_checks():
                 "js/db/profile-store.js", "js/lib/supabase-client.js",
                 "js/config.example.js", "scripts/dom_tests.mjs",
                 "scripts/fake-supabase.mjs", "scripts/test-loader.mjs",
-                "scripts/worker_tests.mjs", "scripts/white_box_tests.mjs"]
+                "scripts/worker_tests.mjs", "scripts/white_box_tests.mjs",
+                "scripts/generate-config.mjs"]
     bad = []
     for f in js_files:
         proc = run(["node", "--check", f])
@@ -359,6 +360,86 @@ def dom_checks():
               f"{sum(1 for l in lines_wb if l['ok'])}/{len(lines_wb)} passed")
     return passed, len(lines), wb_passed, wb_total
 
+
+
+# --------------------------------------------------------------- deploy ----
+def deploy_checks():
+    """Vercel readiness: vercel.json valid + build-time config generation.
+
+    js/config.js is gitignored, so the Vercel build must generate it from
+    env vars; without env it must still produce a placeholder (site loads,
+    login shows not-connected) and never fail or log key values.
+    """
+    try:
+        vercel = json.loads(read("vercel.json"))
+    except Exception as exc:  # invalid JSON must be a failed check, not a crash
+        vercel = {}
+        check("deploy: vercel.json valid JSON", False, exc)
+    if vercel:
+        header_map = {}
+        for entry in vercel.get("headers", []):
+            for h in entry.get("headers", []):
+                header_map.setdefault(entry.get("source"), {})[h.get("key")] = h.get("value")
+        check("deploy: vercel.json build/output/headers (no CSP)",
+              vercel.get("buildCommand") == "node scripts/generate-config.mjs"
+              and vercel.get("outputDirectory") == "."
+              and header_map.get("/(.*)", {}).get("X-Content-Type-Options") == "nosniff"
+              and "must-revalidate" in header_map.get("/pyodide-worker.js", {}).get("Cache-Control", "")
+              and "max-age=3600" in header_map.get("/data/curriculum.json", {}).get("Cache-Control", "")
+              and not any("Content-Security-Policy" in v for v in header_map.values()),
+              vercel.get("buildCommand"))
+    check("deploy: .vercel/ and js/config.js gitignored",
+          ".vercel/" in read(".gitignore") and "js/config.js" in read(".gitignore"))
+
+    clean_env = {k: v for k, v in os.environ.items()
+                 if "SUPABASE" not in k}
+    gen = ["node", "scripts/generate-config.mjs"]
+
+    def gen_run(out_path, extra_env):
+        return subprocess.run(gen + [str(out_path)], cwd=ROOT,
+                              capture_output=True, text=True, timeout=60,
+                              env={**clean_env, **extra_env})
+
+    def import_shape(path):
+        script = ("const m = await import(process.argv[1]);"
+                  "console.log(JSON.stringify({url: m.SUPABASE_CONFIG.url,"
+                  "configured: m.isSupabaseConfigured()}));")
+        proc = subprocess.run(
+            ["node", "--input-type=module", "-e", script,
+             Path(path).as_uri()],
+            cwd=ROOT, capture_output=True, text=True, timeout=60)
+        return json.loads(proc.stdout) if proc.returncode == 0 else {}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        # Placeholder mode: no env, no existing file -> placeholder + warning, exit 0
+        out1 = tmp / "placeholder" / "config.js"
+        proc = gen_run(out1, {})
+        shape1 = import_shape(out1) if out1.exists() else {}
+        # Preserve mode: no env, existing local config untouched
+        out2 = tmp / "existing" / "config.js"
+        out2.parent.mkdir(parents=True)
+        out2.write_text("SENTINEL-LOCAL-CONFIG\n", encoding="utf-8")
+        proc2 = gen_run(out2, {})
+        check("deploy: generate-config placeholder + preserves local config",
+              proc.returncode == 0 and "WARNING" in proc.stderr
+              and shape1.get("configured") is False
+              and "YOUR_PROJECT" in shape1.get("url", "")
+              and proc2.returncode == 0
+              and out2.read_text(encoding="utf-8") == "SENTINEL-LOCAL-CONFIG\n",
+              shape1)
+        # Env mode: values written, shape correct, key never in logs
+        fake_key = "sb_publishable_FAKE_TEST_KEY_123"
+        out3 = tmp / "env" / "config.js"
+        proc3 = gen_run(out3, {"SUPABASE_URL": "https://demo.supabase.co",
+                               "SUPABASE_ANON_KEY": fake_key})
+        shape3 = import_shape(out3) if out3.exists() else {}
+        check("deploy: generate-config from env, key never logged",
+              proc3.returncode == 0 and shape3.get("configured") is True
+              and shape3.get("url") == "https://demo.supabase.co"
+              and fake_key not in proc3.stdout + proc3.stderr
+              and fake_key in out3.read_text(encoding="utf-8"),
+              shape3)
 
 # --------------------------------------------------------- serve/load ----
 def serve_and_load(skip_load):
@@ -575,6 +656,7 @@ def main():
     ratios = static_checks()
     node_checks()
     dom_passed, dom_total, wb_passed, wb_total = dom_checks()
+    deploy_checks()
 
     proc = run([sys.executable, "scripts/verify_questions.py"], timeout=600)
     check("verify_questions 150/150", proc.returncode == 0 and "ALL PASS: 150/150" in proc.stdout,

@@ -68,6 +68,8 @@ docs/architecture.md     Production architecture plan
 docs/auth-setup.md       Supabase Auth, email + password login
 docs/test-cases.md       138 test cases, UX audit, performance + load results
 scripts/load_test.py     Concurrent-user load test (stdlib only)
+vercel.json              Vercel build command, cache + security headers
+scripts/generate-config.mjs  Writes js/config.js from env vars at build time
 ```
 
 ### Sign up and login
@@ -105,6 +107,48 @@ also target the deployed site: `python scripts/load_test.py --url https://...`.
 Note: the Python compiler (Pyodide) runs in each student's browser, so there
 is no server compile load; production load balancing is the CDN edge layer.
 
+## Deploy on Vercel
+
+The site is static, so Vercel serves it from its CDN edge (that CDN layer is
+also the load balancer — the Python compiler runs in each student's browser,
+so there is no server compile load).
+
+1. Push this repo to GitHub (already done:
+   `Aditya229k/coderecall-python-basics`).
+2. In [Vercel](https://vercel.com): **Add New → Project → Import** the GitHub
+   repo. Framework preset: **Other**. Build command and output directory are
+   read automatically from `vercel.json`
+   (`node scripts/generate-config.mjs`, output `.`) — do not override them.
+3. Add environment variables (**Project → Settings → Environment Variables**,
+   for Production and Preview):
+   - `SUPABASE_URL` — your Supabase Project URL
+   - `SUPABASE_ANON_KEY` — your Supabase publishable/anon key
+
+   Get both from Supabase dashboard → **Project Settings → API Keys**.
+   The publishable/anon key is safe in the browser (Row Level Security
+   protects the data). **Never** use the service-role/secret key here.
+4. Deploy (or **Redeploy** if you added the variables after the first deploy —
+   env vars only apply to new deployments).
+
+Why the build step exists: `js/config.js` is gitignored (real values stay on
+your PC), but the app imports it. `scripts/generate-config.mjs` writes it at
+build time from the env vars above. If the variables are missing, the deploy
+still succeeds with a placeholder config — the site loads and login shows
+"not connected yet" until you add the variables and redeploy. Local
+development is unchanged: your existing `js/config.js` is never overwritten
+unless the env vars are set.
+
+5. After the first deploy, in Supabase → **Authentication → URL
+   Configuration**:
+   - **Site URL:** `https://<your-vercel-domain>`
+   - **Redirect URLs:** add `https://<your-vercel-domain>/**`
+     (keep the `http://localhost:8000` entries for local testing)
+
+   This makes forgot-password reset links return to the deployed site.
+6. Every later `git push` to `main` auto-deploys. Custom domain can be added
+   in Vercel → Project → Settings → Domains; update the Supabase URLs again
+   if you do.
+
 ## Current status
 
 MVP is built and being tested:
@@ -132,6 +176,7 @@ The full approved curriculum is in [docs/curriculum.md](docs/curriculum.md), and
 - [x] Python Basics curriculum: 15 topics, 150 questions
 - [x] MVP: first 5 topics, 50 questions, editor, Run/Submit, test cases, confidence tracking
 - [x] Topics 6–15 playable (100 more questions, 150 total)
+- [x] Vercel deployment setup (env-based config generation)
 - [ ] Public deployment with custom domain
 - [ ] Accounts, streaks and 1/3/7-day spaced revision
 - [ ] More languages: JavaScript, Java, C++
