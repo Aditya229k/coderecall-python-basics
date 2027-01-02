@@ -15,12 +15,14 @@ FAKE_GUEST=1 node --experimental-loader ./scripts/test-loader.mjs scripts/white_
 FAKE_GUEST=1 WB_MODE=corrupt node --experimental-loader ./scripts/test-loader.mjs scripts/white_box_tests.mjs
 FAKE_GUEST=1 WB_MODE=engine-recovery node --experimental-loader ./scripts/test-loader.mjs scripts/white_box_tests.mjs
 FAKE_GUEST=1 WB_MODE=engine-submit node --experimental-loader ./scripts/test-loader.mjs scripts/white_box_tests.mjs
+FAKE_REMOTE_SOLVED=variables-1 WB_MODE=sync node --experimental-loader ./scripts/test-loader.mjs scripts/white_box_tests.mjs
+FAKE_REMOTE_SOLVED=variables-1 FAKE_PROGRESS_ERROR=1 WB_MODE=sync-error node --experimental-loader ./scripts/test-loader.mjs scripts/white_box_tests.mjs
 node scripts/worker_tests.mjs
 python3 scripts/run_all_tests.py --write-results   # runs all of the above too
 ```
 
-Result: **white-box 49/49 checks passed** (main journey 38, corrupt storage 3,
-engine recovery 4, engine-down submit 4) and **worker branches 7/7**, inside
+Result: **white-box 57/57 checks passed** (main journey 38, corrupt storage 3,
+engine recovery 4, engine-down submit 4, fresh-origin sync 4, sync-error 4) and **worker branches 7/7**, inside
 the full automated suite (see `docs/test-results.md`).
 
 ## Branches covered
@@ -57,6 +59,8 @@ the full automated suite (see `docs/test-results.md`).
 | Progress | weak topic + Continue after partial solve; reset cancel/confirm (local+remote) | Main journey | Pass |
 | Progress | wrong-shaped stored progress (valid JSON) sanitized, typing safe | `WB_MODE=corrupt` | Pass (fixed) |
 | Progress | superseded debounced save promise resolves | Node unit in run_all | Pass (fixed) |
+| Progress | fresh origin, session at boot, remote solved elsewhere → restored, not overwritten; second solve keeps both | `WB_MODE=sync`, seeded remote row, empty localStorage | Pass |
+| Progress | `user_progress` load/save error: visible notice, no overwrite of unread remote, recovery on `online` merges offline draft | `WB_MODE=sync-error`, fake table errors then recovers | Pass (fixed) |
 | Routing | unknown hash, topic without id → home; invalid topic/question panels | Main + DOM suites | Pass |
 | Routing | last reading page remembered for login return | Main journey | Pass (fixed) |
 | Run/Submit | busy guard double-click = one attempt/run | Main + DOM suites | Pass |
@@ -93,6 +97,17 @@ the full automated suite (see `docs/test-results.md`).
    hang. It now resolves when superseded.
 10. **Weak-topic card suggested revision at 100% confidence** — only
     suggested below 100% now.
+11. **Progress sync failure was silent and destructive** (2027-01-02 report:
+    solved on localhost while logged in, 0 solved on the live site with the
+    same account). Merge/hydrate logic itself was correct, but any
+    `user_progress` load/save error (missing table, RLS, offline) was only
+    `console.warn` — the learner saw 0 solved with no explanation, and the
+    next save/`online` handler upserted the empty local copy over the
+    unread remote row. Now: load failure marks the remote unknown and
+    blocks online saves until a load succeeds, save/load failures show a
+    header notice ("could not be saved/loaded — will retry"), retry runs
+    on `online` and every 15 s, and a solve flushes immediately instead
+    of waiting for the 1.2 s debounce.
 
 ## Remaining uncovered branches (honest list)
 

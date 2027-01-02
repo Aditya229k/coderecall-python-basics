@@ -12,6 +12,17 @@ const state = {
   authCallback: null,
 };
 state.session = process.env.FAKE_GUEST === "1" ? null : { user: state.user };
+// Seed a remote progress row (e.g. solved on localhost, opening the live
+// site on a fresh origin) and/or simulate the user_progress table erroring
+// (missing table / RLS / offline). Tests may flip state.progressError.
+if (process.env.FAKE_REMOTE_SOLVED) {
+  state.progressRow = {
+    solved: { [process.env.FAKE_REMOTE_SOLVED]: true },
+    attempts: { [process.env.FAKE_REMOTE_SOLVED]: 1 },
+    drafts: {}, hints_used: {},
+  };
+}
+state.progressError = process.env.FAKE_PROGRESS_ERROR === "1";
 globalThis.__fakeDb = state;
 
 function tableApi(table) {
@@ -19,12 +30,18 @@ function tableApi(table) {
     select() { return this; },
     eq() { return this; },
     async maybeSingle() {
+      if (table === "user_progress" && state.progressError) {
+        return { data: null, error: { message: "relation \"public.user_progress\" does not exist" } };
+      }
       if (table === "user_progress") return { data: state.progressRow, error: null };
       if (table === "profiles") return { data: { id: state.user.id, email: state.user.email, full_name: "Test Student", avatar_url: null }, error: null };
       return { data: null, error: null };
     },
     async upsert(row) {
       state.calls.push({ op: "upsert", table, row });
+      if (table === "user_progress" && state.progressError) {
+        return { error: { message: "relation \"public.user_progress\" does not exist" } };
+      }
       if (table === "user_progress") {
         state.progressRow = { solved: row.solved, attempts: row.attempts,
           drafts: row.drafts, hints_used: row.hints_used };

@@ -347,11 +347,19 @@ def dom_checks():
           proc5.returncode == 0 and len(lines5) == 7 and all(l["ok"] for l in lines5),
           f"{sum(1 for l in lines5 if l['ok'])}/{len(lines5)} passed")
     wb_passed = wb_total = 0
-    for mode, expected in [("main", 38), ("corrupt", 3),
-                           ("engine-recovery", 4), ("engine-submit", 4)]:
+    for mode, expected, extra_env in [
+            ("main", 38, {"FAKE_GUEST": "1"}),
+            ("corrupt", 3, {"FAKE_GUEST": "1"}),
+            ("engine-recovery", 4, {"FAKE_GUEST": "1"}),
+            ("engine-submit", 4, {"FAKE_GUEST": "1"}),
+            # Fresh origin, session at boot, remote row solved elsewhere:
+            ("sync", 4, {"FAKE_REMOTE_SOLVED": "variables-1"}),
+            # user_progress erroring: visible notice, no overwrite, recovery:
+            ("sync-error", 4, {"FAKE_REMOTE_SOLVED": "variables-1",
+                               "FAKE_PROGRESS_ERROR": "1"})]:
         proc_wb = run(["node", "--experimental-loader", "./scripts/test-loader.mjs",
                        "scripts/white_box_tests.mjs"],
-                      env={"FAKE_GUEST": "1", "WB_MODE": mode}, timeout=180)
+                      env={"WB_MODE": mode, **extra_env}, timeout=180)
         lines_wb = [json.loads(l) for l in proc_wb.stdout.splitlines() if l.startswith("{")]
         wb_passed += sum(1 for l in lines_wb if l["ok"]); wb_total += len(lines_wb)
         check(f"white-box journey suite ({mode})",
@@ -760,7 +768,7 @@ def write_results(ids, statuses, totals, ctx, dom_passed, dom_total, types, wb_p
                  "every question navigation, timeout left other pending runs hanging, "
                  "engine-down submit counted an attempt, token-refresh could re-render "
                  "mid-typing, superseded debounced save promise hung. All fixed with "
-                 "regression checks in scripts/white_box_tests.mjs (49 checks); detail in "
+                 "regression checks in scripts/white_box_tests.mjs (57 checks); detail in "
                  "docs/white-box-test-report.md.")
     lines.append("\n## Every case\n")
     for letter, title in areas.items():

@@ -24,18 +24,18 @@ Date: 2027-01-02 · Environment: local machine, Python http.server (threaded), N
 
 - verify_questions.py: **ALL PASS 150/150**; question types {'code': 117, 'predict': 17, 'fix-bug': 4, 'mini-task': 12}
 - DOM UI suite: **63/63 checks passed** (scripts/dom_tests.mjs, fake Supabase + mock worker)
-- White-box journey suite: **49/49 checks passed** (scripts/white_box_tests.mjs guest→signup→solve→logout→login, engine recovery/timeout, corrupt storage; see docs/white-box-test-report.md)
-- /: HTTP 200, 1216 B, avg 7.8 ms local
-- /styles.css: HTTP 200, 14620 B, avg 1.2 ms local
-- /app.js: HTTP 200, 34651 B, avg 1.2 ms local
-- /data/curriculum.json: HTTP 200, 239265 B, avg 1.4 ms local
-- /pyodide-worker.js: HTTP 200, 4538 B, avg 1.2 ms local
-- /js/auth/auth-ui.js: HTTP 200, 13165 B, avg 1.2 ms local
+- White-box journey suite: **57/57 checks passed** (scripts/white_box_tests.mjs guest→signup→solve→logout→login, engine recovery/timeout, corrupt storage; see docs/white-box-test-report.md)
+- /: HTTP 200, 1306 B, avg 7.9 ms local
+- /styles.css: HTTP 200, 14712 B, avg 0.8 ms local
+- /app.js: HTTP 200, 37531 B, avg 1.0 ms local
+- /data/curriculum.json: HTTP 200, 239265 B, avg 1.1 ms local
+- /pyodide-worker.js: HTTP 200, 4538 B, avg 0.9 ms local
+- /js/auth/auth-ui.js: HTTP 200, 13165 B, avg 0.8 ms local
 - curriculum.json gzip: 39345 B
-- Load 50 concurrent users: 200/200 success, 821 req/s, avg 38 ms, p50 33 ms, p95 79 ms (local dev server — not production)
-- Load 100 concurrent users: 400/400 success, 815 req/s, avg 62 ms, p50 68 ms, p95 109 ms (local dev server — not production)
-- Load 200 concurrent users: 800/800 success, 893 req/s, avg 109 ms, p50 94 ms, p95 202 ms (local dev server — not production)
-- Load 500 concurrent users: 2000/2000 success, 745 req/s, avg 177 ms, p50 186 ms, p95 296 ms (local dev server — not production)
+- Load 50 concurrent users: 200/200 success, 883 req/s, avg 38 ms, p50 33 ms, p95 86 ms (local dev server — not production)
+- Load 100 concurrent users: 400/400 success, 808 req/s, avg 67 ms, p50 69 ms, p95 110 ms (local dev server — not production)
+- Load 200 concurrent users: 800/800 success, 805 req/s, avg 139 ms, p50 162 ms, p95 212 ms (local dev server — not production)
+- Load 500 concurrent users: 2000/2000 success, 834 req/s, avg 274 ms, p50 279 ms, p95 460 ms (local dev server — not production)
 - Contrast ratios: {'body text': 16.1, 'muted': 5.83, 'accent link': 6.29, 'green badge': 4.57, 'red': 5.3}
 
 ## Bugs found during this execution and fixed
@@ -47,7 +47,7 @@ Date: 2027-01-02 · Environment: local machine, Python http.server (threaded), N
 5. **Low** — Huge program output was unbounded. Runner now truncates at 20,000 chars with a note; stderr is captured too.
 6. **Low** — No sync retry after offline save failure. Added `online` event re-save.
 7. **High (reported 2027-01-01)** — 'Python engine: failed to load' in a real browser with no visible retry: single CDN (jsDelivr only), failed worker never terminated, Retry button hidden unless Run/Submit failed, generic message hid the real reason. Fixed: jsDelivr→unpkg fallback in the worker, failed worker terminated + stale-message guard, cache-busted worker URL, one automatic retry, Retry visible immediately on question pages, real error detail in header, file:// localhost guidance. Covered by scripts/worker_tests.mjs + DOM engine-fail (7/7) and file:// (3/3) suites. Real-browser Pyodide load remains a manual check.
-8. **White-box pass (2027-01-01)** — guest→student journeys exposed: hint click re-rendered the page (custom stdin/output lost), auth/reset/forgot double-submit, return-hash consumed twice (signup bounced home), wrong-shaped stored progress crashed typing, engine warm-up retried on every question navigation, timeout left other pending runs hanging, engine-down submit counted an attempt, token-refresh could re-render mid-typing, superseded debounced save promise hung. All fixed with regression checks in scripts/white_box_tests.mjs (49 checks); detail in docs/white-box-test-report.md.
+8. **White-box pass (2027-01-01)** — guest→student journeys exposed: hint click re-rendered the page (custom stdin/output lost), auth/reset/forgot double-submit, return-hash consumed twice (signup bounced home), wrong-shaped stored progress crashed typing, engine warm-up retried on every question navigation, timeout left other pending runs hanging, engine-down submit counted an attempt, token-refresh could re-render mid-typing, superseded debounced save promise hung. All fixed with regression checks in scripts/white_box_tests.mjs (57 checks); detail in docs/white-box-test-report.md.
 
 ## Every case
 
@@ -217,7 +217,7 @@ Date: 2027-01-02 · Environment: local machine, Python http.server (threaded), N
 | J03 | Manual | needs real browser/device check warm Run <300ms target; CPython runner proxy measured |
 | J04 | Manual | needs real browser/device check warm Submit <1s target |
 | J05 | Pass | timeout restart in background (code) |
-| J06 | Pass | local assets measured {'/': {'status': 200, 'bytes': 1216, 'avg_ms': 7.8}, '/styles.css': {'status': 200, 'bytes': 14620, 'avg_ms': 1.2}, '/app.js': {'status': 200, 'bytes': 34651, 'avg_ms': 1.2}, '/data/curriculum.json': {'status': 200, 'bytes': 239265, 'avg_ms': 1.4}, '/pyodide-worker.js': {'status': 200, 'bytes': 4538, 'avg_ms': 1.2}, '/js/auth/auth-ui.js': {'status': 200, 'bytes': 13165, 'avg_ms': 1.2}, 'curriculum_gzip_bytes': 39345} |
+| J06 | Pass | local assets measured {'/': {'status': 200, 'bytes': 1306, 'avg_ms': 7.9}, '/styles.css': {'status': 200, 'bytes': 14712, 'avg_ms': 0.8}, '/app.js': {'status': 200, 'bytes': 37531, 'avg_ms': 1.0}, '/data/curriculum.json': {'status': 200, 'bytes': 239265, 'avg_ms': 1.1}, '/pyodide-worker.js': {'status': 200, 'bytes': 4538, 'avg_ms': 0.9}, '/js/auth/auth-ui.js': {'status': 200, 'bytes': 13165, 'avg_ms': 0.8}, 'curriculum_gzip_bytes': 39345} |
 | J07 | Pass | curriculum raw/gzip measured, gzip 39345 B |
 | J08 | Manual | needs real browser/device check repeat-visit cache timing |
 | J09 | Pass | draft save debounced 1.2s; typing handler lightweight |
@@ -229,10 +229,10 @@ Date: 2027-01-02 · Environment: local machine, Python http.server (threaded), N
 
 | ID | Status | Evidence |
 |----|--------|----------|
-| K01 | Pass | load_test 200/200 success, 821 req/s, p95 79 ms (local) |
-| K02 | Pass | load_test 400/400 success, 815 req/s, p95 109 ms (local) |
-| K03 | Pass | load_test 800/800 success, 893 req/s, p95 202 ms (local) |
-| K04 | Blocked | needs deployed production site/CDN; local 500-user level: load_test 2000/2000 success, 745 req/s, p95 296 ms (local) |
+| K01 | Pass | load_test 200/200 success, 883 req/s, p95 86 ms (local) |
+| K02 | Pass | load_test 400/400 success, 808 req/s, p95 110 ms (local) |
+| K03 | Pass | load_test 800/800 success, 805 req/s, p95 212 ms (local) |
+| K04 | Blocked | needs deployed production site/CDN; local 500-user level: load_test 2000/2000 success, 834 req/s, p95 460 ms (local) |
 | K05 | Blocked | needs deployed production site/CDN spike test |
 | K06 | Blocked | needs deployed production site/CDN 30-min soak |
 | K07 | Pass | architecture: Pyodide in each browser, zero server compile load |

@@ -69,25 +69,104 @@ function loadProgress() {
   return readStoredProgress(storageKey());
 }
 
+/* Online-sync state. remoteUnknown = the account row could not be loaded
+   (missing table, RLS, offline), so saving now could erase progress made
+   on another device/origin. While it is set we keep progress locally,
+   show a notice, and retry the load before any online save. */
+let remoteUnknown = false;
+let syncRetryTimer = null;
+
+function setSyncNotice(message) {
+  const el = document.getElementById("sync-status");
+  if (el) el.textContent = message || "";
+}
+
+function scheduleSyncRetry() {
+  if (syncRetryTimer) return;
+  syncRetryTimer = setTimeout(() => {
+    syncRetryTimer = null;
+    retryProgressSync();
+  }, 15000);
+}
+
+async function retryProgressSync() {
+  const user = getUser();
+  if (!user) return;
+  if (remoteUnknown) {
+    await hydrateProgressForSession();
+    updateHeader();
+    return;
+  }
+  const ok = await saveUserProgressNow(user.id, progress);
+  if (ok) setSyncNotice("");
+  else scheduleSyncRetry();
+}
+
 function saveProgress() {
   localStorage.setItem(storageKey(), JSON.stringify(progress));
   const user = getUser();
-  if (user) saveUserProgress(user.id, progress);
+  if (!user) return;
+  if (remoteUnknown) {
+    // Do not overwrite an unread remote row; retry loading it first.
+    setSyncNotice("Progress could not be saved online — will retry.");
+    scheduleSyncRetry();
+    return;
+  }
+  saveUserProgress(user.id, progress).then((ok) => {
+    if (ok) {
+      setSyncNotice("");
+    } else {
+      setSyncNotice("Progress could not be saved online — will retry.");
+      scheduleSyncRetry();
+    }
+  });
+}
+
+// Solved progress is flushed immediately instead of waiting for the
+// debounce, so closing the tab right after a solve cannot lose it.
+async function flushProgressNow() {
+  const user = getUser();
+  if (!user || remoteUnknown) return;
+  const ok = await saveUserProgressNow(user.id, progress);
+  if (ok) setSyncNotice("");
+  else {
+    setSyncNotice("Progress could not be saved online — will retry.");
+    scheduleSyncRetry();
+  }
 }
 
 async function hydrateProgressForSession() {
   const user = getUser();
   if (!user) {
+    remoteUnknown = false;
+    setSyncNotice("");
     progress = readStoredProgress(STORAGE_KEY);
     return;
   }
   const remote = await loadUserProgress(user.id);
   const localUser = readStoredProgress(`${STORAGE_KEY}:${user.id}`);
   const guest = readStoredProgress(STORAGE_KEY);
-  progress = mergeProgress(remote, localUser, guest);
+  if (remote === null) {
+    // Load failed: keep local copies, never save over the unread row.
+    remoteUnknown = true;
+    progress = mergeProgress(progress, localUser, guest);
+    localStorage.setItem(`${STORAGE_KEY}:${user.id}`, JSON.stringify(progress));
+    setSyncNotice("Saved progress could not be loaded — will retry.");
+    scheduleSyncRetry();
+    return;
+  }
+  remoteUnknown = false;
+  progress = mergeProgress(progress, remote, localUser, guest);
   localStorage.setItem(`${STORAGE_KEY}:${user.id}`, JSON.stringify(progress));
   if (hasAnyProgress(progress)) {
-    await saveUserProgressNow(user.id, progress);
+    const ok = await saveUserProgressNow(user.id, progress);
+    if (ok) setSyncNotice("");
+    else {
+      setSyncNotice("Progress could not be saved online — will retry.");
+      scheduleSyncRetry();
+    }
+  } else {
+    setSyncNotice("");
   }
 }
 
@@ -414,9 +493,15 @@ function renderHome() {
   document.getElementById("reset-progress").addEventListener("click", () => {
     if (confirm("Reset all progress, drafts and confidence? This cannot be undone.")) {
       progress = emptyProgress();
-      saveProgress();
+      localStorage.setItem(storageKey(), JSON.stringify(progress));
       const user = getUser();
-      if (user) saveUserProgressNow(user.id, progress);
+      if (user) {
+        // Explicit reset may overwrite even an unread remote row.
+        saveUserProgressNow(user.id, progress).then((ok) => {
+          if (ok) { remoteUnknown = false; setSyncNotice(""); }
+          else setSyncNotice("Progress could not be saved online — will retry.");
+        });
+      }
       updateHeader();
       renderHome();
     }
@@ -730,6 +815,7 @@ function renderQuestion(questionId) {
       if (allPassed) {
         progress.solved[q.id] = true;
         saveProgress();
+        flushProgressNow();
         updateHeader();
       }
       const user = getUser();
@@ -813,9 +899,13 @@ async function boot() {
   await hydrateProgressForSession();
   if (isRecoveryLink && isLoggedIn()) location.hash = "#/reset-password";
   window.addEventListener("online", () => {
-    const user = getUser();
-    if (user) saveUserProgressNow(user.id, progress);
+    retryProgressSync();
   });
+  if (document.addEventListener) {
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flushProgressNow();
+    });
+  }
   let lastAuthUserId = getUser() ? getUser().id : null;
   onAuthChange(async () => {
     const userId = getUser() ? getUser().id : null;

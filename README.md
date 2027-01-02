@@ -92,7 +92,7 @@ Executed results for every case (pass/fail/blocked/manual with evidence) are in
 (guest → signup → solve → logout → login, engine recovery/timeout, corrupt
 storage, XSS/escaping audit) are in
 [docs/white-box-test-report.md](docs/white-box-test-report.md) and run as part
-of `run_all_tests.py` (`scripts/white_box_tests.mjs`, 49 checks).
+of `run_all_tests.py` (`scripts/white_box_tests.mjs`, 57 checks).
 
 ```bash
 python scripts/run_all_tests.py --write-results  # everything automatable + report

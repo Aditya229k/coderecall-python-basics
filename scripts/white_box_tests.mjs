@@ -261,6 +261,59 @@ if (MODE === "engine-submit") {
   process.exit(f2.length ? 1 : 0);
 }
 
+if (MODE === "sync" || MODE === "sync-error") {
+  // Fresh origin (live site): empty localStorage, session restored at boot,
+  // remote row has q1 solved on localhost. Solved must survive login/hydrate
+  // and must never be overwritten by the empty local copy.
+  const remoteSolved = () =>
+    Boolean(globalThis.__fakeDb.progressRow?.solved?.[q1.id]);
+  if (MODE === "sync") {
+    check("WB-sync fresh origin: remote solved restored 1/150",
+      el("overall-progress").textContent.includes("1/150"),
+      el("overall-progress").textContent);
+    check("WB-sync hydrate does not overwrite remote solved",
+      remoteSolved() &&
+      (storedProgress("coderecall-progress-v1:test-user-1").solved || {})[q1.id] === true);
+    // Solve q2 (predict) on the new origin; both must end up remote.
+    await goto(`#/question/${q2.id}`);
+    el("answer").value = q2.expectedAnswer;
+    await el("submit-btn").click(); await sleep(30);
+    check("WB-sync second solve accepted, header 2/150",
+      el("verdict-area").innerHTML.includes("Accepted") &&
+      el("overall-progress").textContent.includes("2/150"),
+      el("overall-progress").textContent);
+    await sleep(1400); // debounce flush
+    check("WB-sync remote row keeps both solved after save",
+      remoteSolved() && Boolean(globalThis.__fakeDb.progressRow?.solved?.[q2.id]));
+  } else {
+    // user_progress errors (missing table / RLS / offline): the failure must
+    // be visible, remote must not be overwritten, and recovery must restore.
+    check("WB-sync-error load failure shows a visible notice",
+      el("sync-status").textContent.includes("could not be loaded"),
+      el("sync-status").textContent);
+    await goto(`#/question/${q1.id}`);
+    el("editor").value = "print('draft while offline')";
+    await el("editor").dispatch("input");
+    await sleep(1400); // debounced save attempt fails
+    check("WB-sync-error save failure shows retry notice, remote intact",
+      el("sync-status").textContent.includes("could not be saved") && remoteSolved(),
+      el("sync-status").textContent);
+    globalThis.__fakeDb.progressError = false; // table fixed / back online
+    for (const fn of windowListeners.online || []) await fn();
+    await sleep(30);
+    check("WB-sync-error recovery restores remote solved 1/150, notice cleared",
+      el("overall-progress").textContent.includes("1/150") &&
+      el("sync-status").textContent === "" && remoteSolved(),
+      el("overall-progress").textContent + " :: " + el("sync-status").textContent);
+    check("WB-sync-error offline draft merged into remote on recovery",
+      (globalThis.__fakeDb.progressRow?.drafts || {})[q1.id]?.includes("draft while offline"));
+  }
+  console.log(results.map((r) => JSON.stringify(r)).join("\n"));
+  const fs = results.filter((r) => !r.ok);
+  console.error(`WHITE-BOX (${MODE}): ${results.length - fs.length}/${results.length} passed`);
+  process.exit(fs.length ? 1 : 0);
+}
+
 /* ================= main journey: guest -> student ================= */
 check("WB-journey guest home: roadmap, login buttons, engine ready",
   html().includes("roadmap") && el("auth-slot").innerHTML.includes("Log in") &&
